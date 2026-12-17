@@ -11,6 +11,38 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
   const STUDIO_ATMOSPHERES = {
+    atelier: {
+      id: 'atelier',
+      clearColor: 0xe7eef6,
+      hemiSky: 0xf7fbff,
+      hemiGround: 0xc4b5a2,
+      hemiIntensity: 1.32,
+      keyColor: 0xffe2b8,
+      keyIntensity: 1.52,
+      keyPos: [8, 14, 10],
+      fillColor: 0x9ecbff,
+      fillIntensity: 0.52,
+      fillPos: [-10, 8, -6],
+      rimColor: 0xf6d7a2,
+      rimIntensity: 0.26,
+      rimPos: [0, 6, -12],
+      floorBase: '#efe6d8',
+      floorPlankRgb: [232, 214, 190],
+      floorGrainColor: 'rgba(120, 90, 60, 0.16)',
+      floorStroke: 'rgba(140, 110, 80, 0.18)',
+      corridorBase: '#e4ebf2',
+      corridorGrid: 'rgba(120, 140, 160, 0.2)',
+      wallColor: 0xf4f1ea,
+      wallEmissive: 0xe7e2d8,
+      wallEmissiveIntensity: 0.08,
+      trimColor: 0x8d97a6,
+      glassColor: 0x7eb6d6,
+      glassOpacity: 0.22,
+      pendantGlow: 0xfff1d2,
+      moteColor: 0xd4a574,
+      swatch: '#f4f1ea',
+      fogDensity: 0.006,
+    },
     nocturne: {
       id: 'nocturne',
       clearColor: 0x0c1018,
@@ -41,6 +73,7 @@
       pendantGlow: 0xffe4a8,
       moteColor: 0xf5d08a,
       swatch: '#2a201b',
+      fogDensity: 0.011,
     },
     daylight: {
       id: 'daylight',
@@ -72,6 +105,7 @@
       pendantGlow: 0xfff8dc,
       moteColor: 0xd97706,
       swatch: '#e2d4be',
+      fogDensity: 0.011,
     },
     sunset: {
       id: 'sunset',
@@ -103,37 +137,49 @@
       pendantGlow: 0xffd29d,
       moteColor: 0xfbbf24,
       swatch: '#9a3412',
+      fogDensity: 0.011,
     },
   };
 
   const CAMERA_PRESETS = {
-    overview: {
-      id: 'overview',
-      posDesktop: [0, 17.4, 13.8],
-      posNarrow: [0, 22.4, 16.4],
-      look: [0, 0.2, -0.2],
-      fovDesktop: 42,
-      fovNarrow: 54,
-      minY: 4.2,
+    aisle: {
+      id: 'aisle',
+      posDesktop: [6.2, 2.45, 10.6],
+      posNarrow: [4.4, 3.05, 12.4],
+      look: [0, 1.05, 0.2],
+      fovDesktop: 48,
+      fovNarrow: 56,
+      minY: 1.55,
     },
-    walkthrough: {
-      id: 'walkthrough',
-      posDesktop: [0, 3.85, 11.4],
-      posNarrow: [0, 4.4, 13.0],
-      look: [0, 1.15, -1.8],
-      fovDesktop: 50,
+    walk: {
+      id: 'walk',
+      posDesktop: [0, 1.72, 7.4],
+      posNarrow: [0, 1.85, 8.8],
+      look: [0, 1.15, -0.6],
+      fovDesktop: 52,
       fovNarrow: 58,
-      minY: 1.9,
+      minY: 1.45,
     },
-    topdown: {
-      id: 'topdown',
-      posDesktop: [0, 23.2, 1.4],
-      posNarrow: [0, 26.8, 1.6],
-      look: [0, 0, -0.1],
-      fovDesktop: 40,
-      fovNarrow: 52,
-      minY: 4.2,
+    plan: {
+      id: 'plan',
+      posDesktop: [0, 21.4, 0.6],
+      posNarrow: [0, 24.8, 0.8],
+      look: [0, 0, 0],
+      fovDesktop: 38,
+      fovNarrow: 48,
+      minY: 6,
     },
+  };
+
+  const CAMERA_ALIASES = {
+    overview: 'aisle',
+    walkthrough: 'walk',
+    topdown: 'plan',
+    isometric: 'plan',
+  };
+
+  const ATMOSPHERE_ALIASES = {
+    golden: 'sunset',
   };
 
   const ROOM_SIGNATURES = {
@@ -148,11 +194,13 @@
   const THEME_ORDER = ['sky', 'indigo', 'coral', 'teal', 'emerald', 'rose'];
 
   function getAtmospherePreset(id) {
-    return STUDIO_ATMOSPHERES[id] || STUDIO_ATMOSPHERES.nocturne;
+    const key = STUDIO_ATMOSPHERES[id] ? id : ATMOSPHERE_ALIASES[id];
+    return STUDIO_ATMOSPHERES[key] || STUDIO_ATMOSPHERES.atelier;
   }
 
   function getCameraPreset(id) {
-    return CAMERA_PRESETS[id] || CAMERA_PRESETS.overview;
+    const key = CAMERA_PRESETS[id] ? id : CAMERA_ALIASES[id];
+    return CAMERA_PRESETS[key] || CAMERA_PRESETS.aisle;
   }
 
   function getRoomSignature(theme) {
