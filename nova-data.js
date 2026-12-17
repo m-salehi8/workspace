@@ -742,6 +742,59 @@
       return item;
     }
 
+    function connectUserApp(input) {
+      const ws = getActiveWorkspace();
+      if (!ws || !input || !input.id) return null;
+      const roomIds = Array.isArray(input.roomIds) ? input.roomIds.filter((id) => ws.rooms.some((r) => r.id === id)) : [];
+      let item = ws.integrations.find((i) => i.id === input.id);
+      const trigger = typeof input.trigger === 'object' ? input.trigger : L(input.trigger || 'رویداد تازه', input.trigger || 'New event');
+      const action = typeof input.action === 'object' ? input.action : L(input.action || 'اتاق این رویداد را برمی‌دارد', input.action || 'The room picks up this event');
+      const accountLabel = String(input.accountLabel || input.name || 'App').trim();
+      if (!item) {
+        item = {
+          id: input.id,
+          name: input.name || 'App',
+          category: input.category || 'custom',
+          status: 'disconnected',
+          lastTestedAt: null,
+          permissions: input.permissions || ['workflow:use'],
+          toolIds: [],
+          history: [],
+          description: typeof input.description === 'object' ? input.description : L(input.description || '', input.description || ''),
+        };
+        ws.integrations.unshift(item);
+      }
+      item.status = 'connected';
+      item.userConnected = true;
+      item.accountLabel = accountLabel;
+      item.boundRoomIds = roomIds;
+      item.recipe = { trigger, action };
+      if (input.description) {
+        item.description = typeof input.description === 'object' ? input.description : L(input.description, input.description);
+      }
+      item.lastTestedAt = new Date().toISOString();
+      if (!Array.isArray(item.history)) item.history = [];
+      item.history.unshift({
+        at: item.lastTestedAt,
+        ok: true,
+        latencyMs: 0,
+        note: L(
+          `«${accountLabel}» به ${roomIds.length} اتاق این دفتر وصل شد`,
+          `"${accountLabel}" linked to ${roomIds.length} rooms in this office`
+        ),
+      });
+      addActivity(
+        ws,
+        'integration',
+        L('کاربر', 'User'),
+        L(`اپ «${item.name}» به گردش‌کار دفتر وصل شد`, `Connected “${item.name}” into the office workflow`),
+        roomIds[0] || null
+      );
+      touch(ws);
+      notify('integration:connect', { intId: item.id });
+      return item;
+    }
+
     function toggleIntegration(intId) {
       const ws = getActiveWorkspace();
       const item = ws?.integrations.find((i) => i.id === intId);
@@ -926,7 +979,7 @@
       createRoom, updateRoom, createAgent, updateAgent, duplicateAgent,
       createTask, updateTask, setActiveWorkflow, createWorkflow, updateWorkflow, saveWorkflowVersion, restoreWorkflowVersion,
       createKnowledgeDoc, updateKnowledgeDoc, deleteKnowledgeDoc,
-      toggleTool, createCustomTool, testIntegration, toggleIntegration, addMcpServer,
+      toggleTool, createCustomTool, testIntegration, toggleIntegration, connectUserApp, addMcpServer,
       updatePreferences, markAllNotificationsRead, markNotificationRead,
       appendMessage, createConversation, createMeeting, updateMeeting,
       toCampusWorkflowSnapshot,
