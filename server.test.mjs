@@ -52,8 +52,80 @@ test('Express server serves app pages and blocks internal files', async () => {
     const blockedServer = await fetch(`${base}/server.js`);
     assert.equal(blockedServer.status, 404);
 
+    const blockedArchServer = await fetch(`${base}/architect-server.js`);
+    assert.equal(blockedArchServer.status, 404);
+
     const missing = await fetch(`${base}/does-not-exist.html`);
     assert.equal(missing.status, 404);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('POST /api/architect validates input and returns structured proposals from runner', async () => {
+  const mockRunner = async ({ messages, lang }) => {
+    if (!Array.isArray(messages) || !messages.length) {
+      const err = new Error('Missing prompt');
+      err.statusCode = 400;
+      err.code = 'INVALID_INPUT';
+      throw err;
+    }
+    return {
+      reply: lang === 'en' ? 'Proposed a QA room.' : 'اتاق کنترل کیفیت پیشنهاد شد.',
+      analysis: {
+        detectedIntent: 'room',
+        summary: 'QA room blueprint',
+        suggestedFollowUps: ['Add Sentry bot'],
+      },
+      proposals: [
+        {
+          id: 'p-qa',
+          kind: 'room',
+          title: 'QA Room',
+          rationale: 'Automates release verification',
+          room: {
+            title: 'QA Room',
+            role: 'Code & release audits',
+            theme: 'emerald',
+            tools: [{ name: 'GitHub PR Bot', desc: 'Reviews PRs', kind: 'qa.audit', accessory: 'stylus' }],
+          },
+        },
+      ],
+    };
+  };
+
+  const app = createApp({ architectRunner: mockRunner });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const okRes = await fetch(`${base}/api/architect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lang: 'en',
+        messages: [{ role: 'user', text: 'Build a QA room' }],
+        context: { hasWorkspace: false },
+      }),
+    });
+    assert.equal(okRes.status, 200);
+    const okJson = await okRes.json();
+    assert.equal(okJson.ok, true);
+    assert.equal(okJson.proposals[0].kind, 'room');
+    assert.equal(okJson.proposals[0].room.title, 'QA Room');
+
+    const badRes = await fetch(`${base}/api/architect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: 'en', messages: [] }),
+    });
+    assert.equal(badRes.status, 400);
+    const badJson = await badRes.json();
+    assert.equal(badJson.ok, false);
+    assert.equal(badJson.code, 'INVALID_INPUT');
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

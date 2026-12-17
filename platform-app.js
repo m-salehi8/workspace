@@ -1,48 +1,67 @@
-// Platform Controller for استودیو نوا.
-// Starts clean on fresh launch so users build Workspaces, Workflows, Rooms & Bots visually,
-// spanning Onboarding, 2D Graphical Builder, 3D Multi-Room Studio, Chat, Runs/Approvals, Library, and Settings.
+// Platform Controller for Nova Studio (استودیو نوا).
+// Fully bilingual (FA RTL / EN LTR), architectural clean-slate workflow builder,
+// 3D Multi-Room Studio, and conversational "Tell Me to Build" ("بهم بگو تا بسازم") AI Architect.
 
 (function () {
   const engine = window.NovaWorkflowEngine;
   const store = window.NovaPlatformStore;
-  if (!engine || !store) return;
+  const i18n = window.NovaI18n;
+  const architectEngine = window.NovaArchitectEngine;
+  const presets = window.NovaStudioPresets;
+  if (!engine || !store || !i18n || !architectEngine) return;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const ACCESSORY_LABELS = {
-    glasses: 'ایجنت پژوهشگر',
-    hexhud: 'ایجنت تحلیل‌گر داده',
-    beret: 'ایجنت طراح محصول',
-    headphones: 'ایجنت محتوا و ارتباطات',
-    sprout: 'ایجنت مدیر محصول',
-    radar: 'ایجنت رشد و بازار',
-    stylus: 'ایجنت معمار سیستم',
-    star: 'ایجنت راهبر تیم',
+  const t = (key, vars) => i18n.t(key, vars);
+  const fmtNum = (n) => i18n.formatNum(n);
+
+  const ALL_CAT = '__all__';
+
+  const SECTION_I18N_KEYS = {
+    architect: 'navArchitect',
+    canvas: 'navCanvas',
+    studio3d: 'navStudio3d',
+    overview: 'navOverview',
+    chat: 'navChat',
+    runs: 'navRuns',
+    library: 'navLibrary',
   };
 
-  const BOT_KIND_OPTIONS = [
-    { id: 'custom', label: 'ایجنت همه‌کاره · Custom' },
-    { id: 'research.interview', label: 'پژوهش و وب · Dovetail' },
-    { id: 'analysis.stats', label: 'داده و SQL · Mixpanel' },
-    { id: 'design.palette', label: 'طراحی سیستم · Figma' },
-    { id: 'writing.outline', label: 'مستندات و سئو · Notion' },
-    { id: 'planning.week', label: 'اسپرینت و تسک · Linear' },
-    { id: 'qa.audit', label: 'ممیزی کد و QA · GitHub' },
-  ];
+  const DOC_TYPE_I18N_KEYS = {
+    strategy: 'docTypeStrategy',
+    research: 'docTypeResearch',
+    brand: 'docTypeBrand',
+    metrics: 'docTypeMetrics',
+    note: 'docTypeNote',
+  };
 
-  const BAY_LABELS = [
-    'جایگاه ۱ (شمال چپ)',
-    'جایگاه ۲ (شمال راست)',
-    'جایگاه ۳ (جنوب چپ)',
-    'جایگاه ۴ (جنوب راست)',
-    'جایگاه ۵ (بال غرب)',
-    'جایگاه ۶ (بال شرق)',
-  ];
+  function getSectionLabel(navKey) {
+    return t(SECTION_I18N_KEYS[navKey] || 'navCanvas');
+  }
+
+  function getRunStatusLabel(status) {
+    return t(`status_${status}`) || status;
+  }
+
+  function getToolStatusLabel(status) {
+    return t(`toolStatus_${status}`) || t('toolStatus_idle');
+  }
+
+  function getIntentLabel(intent) {
+    const map = {
+      bot: 'archIntentBot',
+      room: 'archIntentRoom',
+      workflow: 'archIntentWorkflow',
+      workspace: 'archIntentWorkspace',
+      clarify: 'archIntentClarify',
+    };
+    return t(map[intent] || 'archIntentClarify');
+  }
 
   // Crisp inline SVG character portrait matching each sculpted 3D Tool-Bot's visor, eyes, cheeks & accessory.
-  function renderBotAvatar(accessory = 'glasses', themeHex = '#0f766e', size = 36) {
+  function renderBotAvatar(accessory = 'glasses', themeHex = '#0d9488', size = 36) {
     const acc = accessory || 'glasses';
     let gear = '';
     if (acc === 'glasses') {
@@ -107,57 +126,54 @@
     if (!Array.isArray(swatches) || !swatches.length) return '';
     return `<div class="swatch-row">${swatches
       .map((s) => {
-        const col = typeof s === 'string' ? s : s?.color || '#0f766e';
+        const col = typeof s === 'string' ? s : s?.color || '#0d9488';
         const title = typeof s === 'string' ? s : `${s?.label || ''} (${col})`.trim();
         return `<span class="swatch-chip" style="background:${esc(col)}" title="${esc(title)}"></span>`;
       })
       .join('')}</div>`;
   }
 
-  const SECTION_LABELS = {
-    canvas: 'طراح گرافیکی',
-    studio3d: 'استودیو سه‌بعدی',
-    overview: 'نمای کلی',
-    chat: 'گفت‌وگو با اتاق‌ها',
-    runs: 'کارتابل و تاریخچه',
-    library: 'پایگاه دانش و ابزارها',
-  };
-
-  const RUN_STATUS_LABELS = {
-    pending_review: 'در انتظار تأیید',
-    approved: 'تأیید شده',
-    needs_revision: 'نیازمند اصلاح',
-    running: 'در حال اجرا',
-  };
-
-  const TOOL_STATUS_LABELS = {
-    idle: 'آماده',
-    running: 'در حال اجرا',
-    done: 'تکمیل شد',
-    disabled: 'خاموش',
-  };
+  // Initialize language before reading/rendering state
+  i18n.loadLang();
+  i18n.applyDocumentLanguage(document, i18n.getLang());
 
   let wfState = engine.loadState();
   let platformState = store.loadPlatformState();
 
-  let activeNav = platformState.activeNav && SECTION_LABELS[platformState.activeNav] ? platformState.activeNav : 'canvas';
+  let activeNav =
+    platformState.activeNav && SECTION_I18N_KEYS[platformState.activeNav] ? platformState.activeNav : 'canvas';
+  let onboardingArchitectOpen = false;
   let selectedRoomId = null;
   let inspectorTab = 'tools';
   let showRunDrawer = false;
   let connectMode = false;
   let connectSourceId = null;
+  let studioAtmosphere = 'nocturne';
+  let studioCamPreset = 'overview';
+  let studioAutoOrbit = false;
+  let studioSoundOn = false;
+  let studioZenMode = false;
+  let canvasZoom = 1;
 
   let activeChatRoomId = null;
   let activeRunId = null;
   let runsFilter = 'all';
   let runsSearch = '';
   let libraryTab = 'docs';
-  let toolCatalogCategory = 'همه';
+  let toolCatalogCategory = ALL_CAT;
   let selectedDocId = null;
   let toolTestOutputs = new Map();
 
   let botDraftAcc = 'glasses';
   let botDraftKind = 'custom';
+
+  let architectState = {
+    messages: [],
+    loading: false,
+    error: '',
+    lastPrompt: '',
+    appliedProposals: new Map(),
+  };
 
   let runState = {
     running: false,
@@ -238,7 +254,37 @@
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
       el.dataset.open = 'false';
-    }, 2600);
+    }, 2800);
+  }
+
+  function syncLanguageControls() {
+    const lang = i18n.getLang();
+    document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.langBtn === lang));
+    });
+    const setLangEl = $('set-lang');
+    if (setLangEl) setLangEl.value = lang;
+    const runLabelEl = $('btn-run-label');
+    if (runLabelEl) {
+      runLabelEl.textContent = runState.running ? t('stopRun') : t('runWorkflow');
+    }
+    syncStudioDockUI();
+  }
+
+  function switchLanguage(nextLang, { silent = false } = {}) {
+    const prevLang = i18n.getLang();
+    const resolved = i18n.setLang(nextLang);
+    i18n.applyDocumentLanguage(document, resolved);
+    toolCatalogCategory = ALL_CAT;
+    syncLanguageControls();
+    rebuildStudioLabels();
+    renderAll();
+    if (activeNav === 'canvas') {
+      window.requestAnimationFrame(() => drawGraphEdges());
+    }
+    if (!silent && prevLang !== resolved) {
+      showToast(t('toastLangSwitched'));
+    }
   }
 
   function ensureCampusMounted() {
@@ -260,9 +306,86 @@
       onHoverChange: handleStudioHoverChange,
       onProjectLabels: handleProjectedLabels,
     });
+    campus.setAtmosphere?.(studioAtmosphere);
+    campus.setAutoOrbit?.(studioAutoOrbit);
+    campus.setSoundEnabled?.(studioSoundOn);
     campus.setWorkflow(getActiveWorkflow(), { keepCamera: false });
     rebuildStudioLabels();
+    syncStudioDockUI();
     return campus;
+  }
+
+  function syncStudioDockUI() {
+    document.querySelectorAll('[data-atmosphere-btn]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.atmosphereBtn === studioAtmosphere));
+    });
+    document.querySelectorAll('[data-cam-preset]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.camPreset === studioCamPreset));
+    });
+    const orbitBtn = $('btn-studio-orbit');
+    if (orbitBtn) orbitBtn.setAttribute('aria-pressed', String(studioAutoOrbit));
+    const soundBtn = $('btn-studio-sound');
+    if (soundBtn) {
+      soundBtn.setAttribute('aria-pressed', String(studioSoundOn));
+      soundBtn.textContent = studioSoundOn ? t('studioSoundOn') : t('studioSoundOff');
+    }
+    const zenWrap = $('studio-dock-wrap');
+    const canvasWrap = $('studio-canvas-wrap');
+    const zenBtn = $('btn-studio-zen');
+    const zenLbl = $('studio-zen-label');
+    if (zenWrap) zenWrap.dataset.zen = String(studioZenMode);
+    if (canvasWrap) canvasWrap.dataset.zen = String(studioZenMode);
+    if (zenBtn) {
+      zenBtn.hidden = !studioZenMode;
+      zenBtn.setAttribute('aria-pressed', String(studioZenMode));
+    }
+    if (zenLbl) zenLbl.textContent = t('studioZenShow');
+  }
+
+  function cycleRoomTheme(roomId) {
+    const wf = getActiveWorkflow();
+    const room = wf?.rooms.find((r) => r.id === roomId);
+    if (!wf || !room) return;
+    const nextTheme = presets ? presets.getNextThemeKey(room.theme) : 'teal';
+    const nextWf = {
+      ...wf,
+      rooms: wf.rooms.map((r) => (r.id === roomId ? { ...r, theme: nextTheme } : r)),
+    };
+    saveWfState(nextWf, { keepCamera: true });
+    showToast(t('toastThemeChanged', { name: room.title }));
+  }
+
+  async function runSingleRoomQuick(roomId) {
+    const wf = getActiveWorkflow();
+    const room = wf?.rooms.find((r) => r.id === roomId);
+    if (!wf || !room) return;
+    const activeTools = room.tools.filter((x) => x.enabled);
+    if (!activeTools.length) {
+      showToast(t('toastAddToolFirst'));
+      return;
+    }
+    runState.roomStatus.set(roomId, 'running');
+    campus?.setRoomStatus(roomId, 'running');
+    if (activeNav === 'canvas') renderCanvas();
+    renderStudioUI();
+
+    const stepMs = platformState.settings.simulationSpeed === 'fast' ? 180 : 360;
+    const lang = i18n.getLang();
+    for (const tool of activeTools) {
+      const key = `${roomId}:${tool.id}`;
+      runState.botStatus.set(key, 'running');
+      campus?.setBotStatus(roomId, tool.id, 'running');
+      await sleep(stepMs);
+      const out = engine.executeTool(tool, wf.brief || wf.name || t('brandName'), '', lang);
+      runState.outputs.set(key, out);
+      runState.botStatus.set(key, 'done');
+      campus?.setBotStatus(roomId, tool.id, 'done');
+    }
+    runState.roomStatus.set(roomId, 'done');
+    campus?.setRoomStatus(roomId, 'done');
+    if (activeNav === 'canvas') renderCanvas();
+    renderStudioUI();
+    showToast(t('toastRoomQuickDone', { name: room.title }));
   }
 
   function handleStudioHoverChange(roomId, toolId) {
@@ -279,6 +402,20 @@
   function setNav(nextNav) {
     if (isOnboarding()) {
       document.body.dataset.mobileNav = 'false';
+      if (nextNav === 'architect') {
+        onboardingArchitectOpen = true;
+        document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
+          btn.setAttribute('aria-current', btn.dataset.nav === 'architect' ? 'page' : 'false');
+        });
+        document.querySelectorAll('.view-panel').forEach((panel) => {
+          panel.dataset.active = String(panel.id === 'view-architect');
+        });
+        renderArchitect();
+        renderSidebar();
+        renderBreadcrumbs();
+        return;
+      }
+      onboardingArchitectOpen = false;
       document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
         btn.setAttribute('aria-current', 'false');
       });
@@ -290,7 +427,8 @@
       return;
     }
 
-    if (!SECTION_LABELS[nextNav]) nextNav = 'canvas';
+    onboardingArchitectOpen = false;
+    if (!SECTION_I18N_KEYS[nextNav]) nextNav = 'canvas';
     activeNav = nextNav;
     platformState = { ...platformState, activeNav };
     store.savePlatformState(platformState);
@@ -303,7 +441,9 @@
       panel.dataset.active = String(panel.id === `view-${activeNav}`);
     });
 
-    if (activeNav === 'studio3d') {
+    if (activeNav === 'architect') {
+      renderArchitect();
+    } else if (activeNav === 'studio3d') {
       const c = ensureCampusMounted();
       campus?.setWorkflow(getActiveWorkflow(), { keepCamera: true });
       rebuildStudioLabels();
@@ -340,14 +480,14 @@
     const runBtn = $('btn-run-workflow');
     if (runBtn) runBtn.hidden = !ws;
     if (!ws) {
-      $('bc-org').textContent = 'استودیو نوا';
-      $('bc-section').textContent = 'شروع فضای کاری جدید';
+      $('bc-org').textContent = t('brandName');
+      $('bc-section').textContent = onboardingArchitectOpen ? t('navArchitect') : t('newWorkspaceStart');
       $('bc-sub-sep').hidden = true;
       $('bc-sub').hidden = true;
       return;
     }
     $('bc-org').textContent = platformState.settings.orgName || ws.name;
-    $('bc-section').textContent = SECTION_LABELS[activeNav] || 'طراح گرافیکی';
+    $('bc-section').textContent = getSectionLabel(activeNav);
     const showSub = (activeNav === 'studio3d' || activeNav === 'canvas') && Boolean(wf);
     $('bc-sub-sep').hidden = !showSub;
     $('bc-sub').hidden = !showSub;
@@ -361,25 +501,26 @@
     const runs = getWorkspaceRunsList();
 
     if (ws) {
-      const uName = platformState.settings.userName || ws.ownerName || 'سازنده فضا';
-      const uRole = platformState.settings.userRole || ws.ownerRole || 'طراح ورک‌فلو';
+      const uName = platformState.settings.userName || ws.ownerName || t('workspaceCreator');
+      const uRole = platformState.settings.userRole || ws.ownerRole || t('workflowDesigner');
       $('sidebar-ws-name').textContent = platformState.settings.orgName || ws.name;
-      $('sidebar-ws-plan').textContent = ws.plan || 'فضای کاری سفارشی';
+      $('sidebar-ws-plan').textContent = ws.plan || t('customWorkspace');
       $('sidebar-user-name').textContent = uName;
       $('sidebar-user-role').textContent = uRole;
       const parts = uName.trim().split(/\s+/);
-      $('sidebar-user-avatar').textContent = parts.length >= 2 ? parts[0][0] + parts[1][0] : uName.slice(0, 2);
+      $('sidebar-user-avatar').textContent =
+        parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : uName.slice(0, 2).toUpperCase();
     } else {
-      $('sidebar-ws-name').textContent = 'بدون فضای کاری';
-      $('sidebar-ws-plan').textContent = 'شروع از صفر';
-      $('sidebar-user-name').textContent = 'کاربر جدید';
-      $('sidebar-user-role').textContent = 'طراح ورک‌فلو';
-      $('sidebar-user-avatar').textContent = 'نو';
+      $('sidebar-ws-name').textContent = t('noWorkspace');
+      $('sidebar-ws-plan').textContent = t('readyFromScratch');
+      $('sidebar-user-name').textContent = t('newUser');
+      $('sidebar-user-role').textContent = t('workflowDesigner');
+      $('sidebar-user-avatar').textContent = i18n.getLang() === 'en' ? 'NS' : 'نو';
     }
 
     const pendingCount = runs.filter((r) => r.status === 'pending_review').length;
     const countEl = $('nav-pending-count');
-    countEl.textContent = engine.faNum(pendingCount);
+    countEl.textContent = fmtNum(pendingCount);
     countEl.hidden = pendingCount === 0;
 
     // Workspace Switcher Menu
@@ -390,13 +531,13 @@
           (item) => `
       <button type="button" class="workspace-option" data-ws-id="${esc(item.id)}" data-active="${item.id === platformState.activeWorkspaceId}">
         <span>${esc(item.name)}</span>
-        <span class="tabular" style="color:var(--ink-muted);font-size:11.5px;">${engine.faNum(item.membersCount || 1)} عضو</span>
+        <span class="tabular" style="color:var(--ink-muted);font-size:11.5px;">${esc(t('memberCount', { n: fmtNum(item.membersCount || 1) }))}</span>
       </button>
     `,
         )
         .join('') +
       `<button type="button" id="btn-menu-new-workspace" class="workspace-option" style="color:var(--accent-ink);font-weight:600;border-top:1px solid var(--border);margin-top:4px;padding-top:8px;">
-        <span>+ فضای کاری جدید</span>
+        <span>${esc(t('newWorkspaceBtn'))}</span>
       </button>`;
 
     wsMenu.querySelectorAll('[data-ws-id]').forEach((btn) => {
@@ -423,7 +564,7 @@
           rebuildStudioLabels();
         }
         renderAll();
-        showToast(`فضای کاری «${res.workspace.name}» فعال شد`);
+        showToast(t('toastWsSwitched', { name: res.workspace.name }));
       });
     });
 
@@ -439,16 +580,16 @@
     const activeWf = getActiveWorkflow();
     $('btn-sidebar-new-wf').hidden = !ws;
     if (!ws) {
-      wfList.innerHTML = `<div style="padding:6px 10px;font-size:12px;color:var(--ink-muted);">ابتدا یک فضای کاری بسازید</div>`;
+      wfList.innerHTML = `<div style="padding:6px 10px;font-size:12px;color:var(--ink-muted);">${esc(t('noWorkspaceYetHint'))}</div>`;
     } else if (!wsWorkflows.length) {
-      wfList.innerHTML = `<div style="padding:6px 10px;font-size:12px;color:var(--ink-muted);">هنوز ورک‌فلویی نیست</div>`;
+      wfList.innerHTML = `<div style="padding:6px 10px;font-size:12px;color:var(--ink-muted);">${esc(t('noWorkflowYetHint'))}</div>`;
     } else {
       wfList.innerHTML = wsWorkflows
         .map(
           (wf) => `
         <button type="button" class="sidebar-wf-item" data-wf-id="${esc(wf.id)}" data-active="${wf.id === activeWf?.id}">
           <span style="overflow:hidden;text-overflow:ellipsis;">${esc(wf.name)}</span>
-          <span class="tabular" style="color:var(--ink-muted);font-size:11.5px;">${engine.faNum(wf.rooms.length)} اتاق</span>
+          <span class="tabular" style="color:var(--ink-muted);font-size:11.5px;">${esc(t('roomCount', { n: fmtNum(wf.rooms.length) }))}</span>
         </button>
       `,
         )
@@ -481,6 +622,520 @@
     renderAll();
   }
 
+  // ===== 0.5. Tell Me to Build ("بهم بگو تا بسازم") AI Architect =====
+  function getArchitectStarters() {
+    return [t('archStarter1'), t('archStarter2'), t('archStarter3'), t('archStarter4')];
+  }
+
+  function getProposalAccentHex(proposal) {
+    if (proposal.kind === 'room' && proposal.room?.theme) {
+      return (engine.THEME_PALETTES[proposal.room.theme] || engine.THEME_PALETTES.teal).hex;
+    }
+    if (proposal.kind === 'workflow' && proposal.workflow?.rooms?.[0]?.theme) {
+      return (engine.THEME_PALETTES[proposal.workflow.rooms[0].theme] || engine.THEME_PALETTES.teal).hex;
+    }
+    if (proposal.kind === 'workspace' && proposal.workspace?.rooms?.[0]?.theme) {
+      return (engine.THEME_PALETTES[proposal.workspace.rooms[0].theme] || engine.THEME_PALETTES.teal).hex;
+    }
+    return '#14b8a6';
+  }
+
+  function renderProposalCard(proposal, msgId) {
+    const propKey = `${msgId}:${proposal.id}`;
+    const appliedInfo = architectState.appliedProposals.get(propKey);
+    const accentHex = getProposalAccentHex(proposal);
+    const wf = getActiveWorkflow();
+    const rooms = wf?.rooms || [];
+
+    let previewHtml = '';
+    let targetControlHtml = '';
+    let applyBtnLabel = t('archApplyRoom');
+    let applyDisabled = false;
+
+    if (proposal.kind === 'bot' && proposal.bot) {
+      applyBtnLabel = t('archApplyBot');
+      previewHtml = `
+        <div class="proposal-preview-list">
+          <div class="proposal-preview-item">
+            ${renderBotAvatar(proposal.bot.accessory, accentHex, 34)}
+            <div style="min-width:0;">
+              <strong>${esc(proposal.bot.name)}</strong>
+              <div style="font-size:12px;color:var(--ink-muted);">${esc(proposal.bot.desc || i18n.getAccessoryLabel(proposal.bot.accessory))}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      const openRooms = rooms.filter((r) => r.tools.length < 4);
+      if (openRooms.length) {
+        const defaultRoomId =
+          openRooms.find((r) => r.id === proposal.targetRoomId)?.id || openRooms[0].id;
+        targetControlHtml = `
+          <div class="proposal-target-row">
+            <label for="prop-target-${esc(propKey)}">${esc(t('archTargetRoomLabel'))}</label>
+            <select id="prop-target-${esc(propKey)}" class="select" data-prop-target="${esc(propKey)}" ${appliedInfo ? 'disabled' : ''}>
+              ${rooms
+                .map(
+                  (r) =>
+                    `<option value="${esc(r.id)}" ${r.id === defaultRoomId ? 'selected' : ''} ${r.tools.length >= 4 ? 'disabled' : ''}>${esc(r.title)} (${esc(t('outOfFour', { n: fmtNum(r.tools.length) }))})</option>`,
+                )
+                .join('')}
+            </select>
+          </div>
+        `;
+      } else {
+        applyDisabled = true;
+        targetControlHtml = `<div style="font-size:12px;color:var(--warn);padding-top:4px;">${esc(t('archNoRoomsForBot'))}</div>`;
+      }
+    } else if (proposal.kind === 'room' && proposal.room) {
+      applyBtnLabel = t('archApplyRoom');
+      const bots = proposal.room.tools || [];
+      previewHtml = `
+        <div class="proposal-preview-list">
+          ${
+            bots.length
+              ? bots
+                  .map(
+                    (b) => `
+                <div class="proposal-preview-item">
+                  ${renderBotAvatar(b.accessory, accentHex, 28)}
+                  <div style="min-width:0;">
+                    <strong>${esc(b.name)}</strong>
+                    ${b.desc ? `<span style="color:var(--ink-muted);"> · ${esc(b.desc)}</span>` : ''}
+                  </div>
+                </div>
+              `,
+                  )
+                  .join('')
+              : `<div style="font-size:12px;color:var(--ink-muted);">${esc(proposal.room.role)}</div>`
+          }
+        </div>
+      `;
+      if (rooms.length) {
+        const defaultFrom =
+          rooms.find((r) => r.id === proposal.connectFromRoomId)?.id || '';
+        targetControlHtml = `
+          <div class="proposal-target-row">
+            <label for="prop-from-${esc(propKey)}">${esc(t('archConnectFromLabel'))}</label>
+            <select id="prop-from-${esc(propKey)}" class="select" data-prop-from="${esc(propKey)}" ${appliedInfo ? 'disabled' : ''}>
+              <option value="">${esc(t('archNoUpstream'))}</option>
+              ${rooms
+                .map(
+                  (r) =>
+                    `<option value="${esc(r.id)}" ${r.id === defaultFrom ? 'selected' : ''}>${esc(t('fromRoom', { title: r.title }))}</option>`,
+                )
+                .join('')}
+            </select>
+          </div>
+        `;
+      }
+    } else if (proposal.kind === 'workflow' && proposal.workflow) {
+      applyBtnLabel = t('archApplyWorkflow');
+      const specRooms = proposal.workflow.rooms || [];
+      const arrowGlyph = i18n.getDir() === 'rtl' ? '←' : '→';
+      previewHtml = `
+        <div class="proposal-blueprint" aria-label="${esc(t('archBlueprintLabel'))}">
+          ${specRooms
+            .map((r, idx) => {
+              const pal = engine.THEME_PALETTES[r.theme] || engine.THEME_PALETTES.teal;
+              return `${idx > 0 ? `<span class="proposal-bp-arrow" aria-hidden="true">${arrowGlyph}</span>` : ''}
+                <div class="proposal-bp-node">
+                  <span class="proposal-bp-bar" style="background:${pal.hex}"></span>
+                  <span class="proposal-bp-title">${esc(r.title)}</span>
+                  <span class="proposal-bp-meta">${esc(t('botCount', { n: fmtNum((r.tools || []).length) }))}</span>
+                </div>`;
+            })
+            .join('')}
+        </div>
+      `;
+    } else if (proposal.kind === 'workspace' && proposal.workspace) {
+      applyBtnLabel = t('archApplyWorkspace');
+      const specRooms = proposal.workspace.rooms || [];
+      const arrowGlyph = i18n.getDir() === 'rtl' ? '←' : '→';
+      previewHtml = `
+        <div class="meta-inline" style="margin-bottom:4px;"><span>${esc(proposal.workspace.workflowName)}</span></div>
+        <div class="proposal-blueprint" aria-label="${esc(t('archBlueprintLabel'))}">
+          ${specRooms
+            .map((r, idx) => {
+              const pal = engine.THEME_PALETTES[r.theme] || engine.THEME_PALETTES.teal;
+              return `${idx > 0 ? `<span class="proposal-bp-arrow" aria-hidden="true">${arrowGlyph}</span>` : ''}
+                <div class="proposal-bp-node">
+                  <span class="proposal-bp-bar" style="background:${pal.hex}"></span>
+                  <span class="proposal-bp-title">${esc(r.title)}</span>
+                  <span class="proposal-bp-meta">${esc(t('botCount', { n: fmtNum((r.tools || []).length) }))}</span>
+                </div>`;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+
+    const totalRoomsCount =
+      proposal.kind === 'workflow'
+        ? (proposal.workflow?.rooms || []).length
+        : proposal.kind === 'workspace'
+          ? (proposal.workspace?.rooms || []).length
+          : 0;
+    const totalBotsCount =
+      proposal.kind === 'workflow'
+        ? (proposal.workflow?.rooms || []).reduce((s, r) => s + (r.tools || []).length, 0)
+        : proposal.kind === 'workspace'
+          ? (proposal.workspace?.rooms || []).reduce((s, r) => s + (r.tools || []).length, 0)
+          : proposal.kind === 'room'
+            ? (proposal.room?.tools || []).length
+            : 1;
+
+    const metaRight =
+      proposal.kind === 'workflow' || proposal.kind === 'workspace'
+        ? t('archRoomsPreview', { n: fmtNum(totalRoomsCount), b: fmtNum(totalBotsCount) })
+        : proposal.kind === 'room'
+          ? t('botCount', { n: fmtNum(totalBotsCount) })
+          : i18n.getAccessoryLabel(proposal.bot?.accessory || 'glasses');
+
+    return `
+      <article class="proposal-card" data-applied="${Boolean(appliedInfo)}" data-proposal-key="${esc(propKey)}">
+        <div class="proposal-accent" style="background:${accentHex}"></div>
+        <div class="proposal-body">
+          <div class="proposal-meta-row">
+            <span class="proposal-kind">${esc(getIntentLabel(proposal.kind))}</span>
+            <span class="tabular">${esc(metaRight)}</span>
+          </div>
+          <h3 class="proposal-title">${esc(proposal.title)}</h3>
+          ${proposal.rationale ? `<p class="proposal-rationale">${esc(proposal.rationale)}</p>` : ''}
+          ${previewHtml}
+          ${targetControlHtml}
+        </div>
+        <div class="proposal-foot">
+          ${
+            appliedInfo
+              ? `
+                <span class="status-text" data-status="approved">${esc(t('archApplied'))}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary btn-sm" data-arch-jump-canvas="${esc(appliedInfo.roomId || '')}">${esc(t('archOpenCanvas'))}</button>
+                  <button type="button" class="btn-ghost btn-sm" data-arch-jump-3d="${esc(appliedInfo.roomId || '')}">${esc(t('archOpen3d'))}</button>
+                </div>
+              `
+              : `
+                <button type="button" class="btn-primary btn-sm" style="flex:1;" data-apply-proposal="${esc(propKey)}" ${applyDisabled ? 'disabled' : ''}>${esc(applyBtnLabel)}</button>
+              `
+          }
+        </div>
+      </article>
+    `;
+  }
+
+  function renderArchitect() {
+    const ws = getActiveWorkspace();
+    const wf = getActiveWorkflow();
+    const starters = getArchitectStarters();
+
+    // Context pill in composer
+    const pill = $('architect-context-pill');
+    if (pill) {
+      pill.innerHTML = ws
+        ? `<span>${esc(platformState.settings.orgName || ws.name)}</span>${wf ? `<span aria-hidden="true">·</span><span>${esc(wf.name)}</span><span aria-hidden="true">·</span><span>${esc(t('roomCount', { n: fmtNum(wf.rooms.length) }))}</span>` : ''}`
+        : `<span>${esc(t('noWorkspace'))}</span>`;
+    }
+
+    // Side Workspace Summary
+    const summaryEl = $('architect-ws-summary');
+    if (summaryEl) {
+      if (!ws) {
+        summaryEl.innerHTML = `<div style="color:var(--ink-muted);line-height:1.55;">${esc(t('archNoWsHint'))}</div>`;
+      } else {
+        const rooms = wf?.rooms || [];
+        summaryEl.innerHTML = `
+          <div>
+            <strong style="color:var(--ink);font-size:13.5px;">${esc(platformState.settings.orgName || ws.name)}</strong>
+            <div style="color:var(--ink-muted);font-size:12px;margin-top:2px;">${esc(wf ? wf.name : t('noWorkflowYetHint'))}</div>
+          </div>
+          ${
+            rooms.length
+              ? rooms
+                  .map((r) => {
+                    const pal = engine.THEME_PALETTES[r.theme] || engine.THEME_PALETTES.teal;
+                    return `
+                      <div class="architect-ws-room-line">
+                        <span style="display:flex;align-items:center;gap:7px;min-width:0;">
+                          <span class="room-color-mark" style="background:${pal.hex};width:8px;height:8px;"></span>
+                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.title)}</span>
+                        </span>
+                        <span class="tabular" style="color:var(--ink-muted);font-size:11.5px;flex-shrink:0;">${esc(t('botCount', { n: fmtNum(r.tools.length) }))}</span>
+                      </div>
+                    `;
+                  })
+                  .join('')
+              : `<div style="color:var(--ink-muted);font-size:12px;padding-top:4px;border-top:1px solid var(--border);">${esc(t('ovNoRoomsYet'))}</div>`
+          }
+        `;
+      }
+    }
+
+    // Side Starters
+    const startersEl = $('architect-starters');
+    if (startersEl) {
+      startersEl.innerHTML = starters
+        .map(
+          (prompt) =>
+            `<button type="button" class="starter-btn" data-arch-starter="${esc(prompt)}">${esc(prompt)}</button>`,
+        )
+        .join('');
+      startersEl.querySelectorAll('[data-arch-starter]').forEach((btn) => {
+        btn.addEventListener('click', () => sendArchitectPrompt(btn.dataset.archStarter));
+      });
+    }
+
+    // Error Bar
+    const errBar = $('architect-error');
+    const errText = $('architect-error-text');
+    if (errBar && errText) {
+      errBar.hidden = !architectState.error;
+      errText.textContent = architectState.error || '';
+    }
+
+    // Disable send while loading
+    const sendBtn = $('btn-architect-send');
+    if (sendBtn) sendBtn.disabled = architectState.loading;
+
+    // Conversation Stream
+    const stream = $('architect-messages');
+    if (!stream) return;
+
+    if (!architectState.messages.length && !architectState.loading) {
+      stream.innerHTML = `
+        <div class="architect-empty">
+          <h2>${esc(t('archEmptyTitle'))}</h2>
+          <p>${esc(t('archEmptyDesc'))}</p>
+          <div class="architect-empty-starters">
+            ${starters
+              .map(
+                (prompt) =>
+                  `<button type="button" class="starter-btn" data-arch-empty-starter="${esc(prompt)}">${esc(prompt)}</button>`,
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+      stream.querySelectorAll('[data-arch-empty-starter]').forEach((btn) => {
+        btn.addEventListener('click', () => sendArchitectPrompt(btn.dataset.archEmptyStarter));
+      });
+      return;
+    }
+
+    const turnsHtml = architectState.messages
+      .map((msg) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="arch-turn" data-role="user">
+              <div class="meta-inline">
+                <strong style="color:var(--ink);">${esc(platformState.settings.userName || t('newUser'))}</strong>
+                <span aria-hidden="true">·</span>
+                <span class="tabular">${esc(msg.time)}</span>
+              </div>
+              <div class="arch-bubble">${esc(msg.text)}</div>
+            </div>
+          `;
+        }
+
+        const analysis = msg.analysis || {};
+        const proposals = Array.isArray(msg.proposals) ? msg.proposals : [];
+        const followUps = Array.isArray(analysis.suggestedFollowUps) ? analysis.suggestedFollowUps : [];
+
+        return `
+          <div class="arch-turn" data-role="assistant">
+            <div class="arch-analysis-line">
+              <strong style="color:var(--ink);">${esc(t('navArchitect'))}</strong>
+              <span aria-hidden="true">·</span>
+              <span class="arch-intent-label">${esc(getIntentLabel(analysis.detectedIntent))}</span>
+              ${analysis.summary ? `<span aria-hidden="true">·</span><span>${esc(analysis.summary)}</span>` : ''}
+            </div>
+            <div class="arch-bubble">${esc(msg.text)}</div>
+            ${
+              proposals.length
+                ? `<div class="proposals-stack">${proposals.map((p) => renderProposalCard(p, msg.id)).join('')}</div>`
+                : ''
+            }
+            ${
+              followUps.length
+                ? `
+                  <div class="arch-followups">
+                    <span style="font-size:11.5px;color:var(--ink-muted);">${esc(t('archFollowUpLabel'))}</span>
+                    ${followUps
+                      .map(
+                        (q) =>
+                          `<button type="button" class="arch-followup-btn" data-arch-followup="${esc(q)}">${esc(q)}</button>`,
+                      )
+                      .join('')}
+                  </div>
+                `
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+
+    const thinkingHtml = architectState.loading
+      ? `
+        <div class="arch-thinking" role="status">
+          <span class="arch-spinner" aria-hidden="true"></span>
+          <span>${esc(t('archThinking'))}</span>
+        </div>
+      `
+      : '';
+
+    stream.innerHTML = turnsHtml + thinkingHtml;
+
+    // Bind proposal apply buttons
+    stream.querySelectorAll('[data-apply-proposal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const propKey = btn.dataset.applyProposal;
+        const [msgId, ...rest] = propKey.split(':');
+        const propId = rest.join(':');
+        const msg = architectState.messages.find((m) => m.id === msgId);
+        const proposal = msg?.proposals?.find((p) => p.id === propId);
+        if (!proposal) return;
+
+        const targetSel = stream.querySelector(`[data-prop-target="${CSS.escape(propKey)}"]`);
+        const fromSel = stream.querySelector(`[data-prop-from="${CSS.escape(propKey)}"]`);
+
+        const res = architectEngine.applyProposal({
+          proposal,
+          wfState,
+          platformState,
+          targetRoomIdOverride: targetSel ? targetSel.value : '',
+          connectFromRoomIdOverride: fromSel ? fromSel.value : '',
+          lang: i18n.getLang(),
+          engine,
+          store,
+        });
+
+        if (!res.ok) {
+          showToast(res.error);
+          return;
+        }
+
+        wfState = res.wfState;
+        platformState = res.platformState;
+        engine.saveState(wfState);
+        store.savePlatformState(platformState);
+
+        if (res.createdRoomId) selectedRoomId = res.createdRoomId;
+        activeChatRoomId = getActiveWorkflow()?.rooms[0]?.id || null;
+        if (campus) {
+          campus.setWorkflow(getActiveWorkflow(), { keepCamera: false });
+          rebuildStudioLabels();
+        }
+
+        architectState.appliedProposals.set(propKey, {
+          roomId: res.createdRoomId || null,
+          workflowId: res.createdWorkflowId || null,
+          workspaceId: res.createdWorkspaceId || null,
+        });
+
+        if (proposal.kind === 'bot') {
+          showToast(t('archBotAppliedToast', { name: res.appliedName, room: res.targetRoomTitle || '' }));
+        } else if (proposal.kind === 'room') {
+          showToast(t('archRoomAppliedToast', { name: res.appliedName }));
+        } else if (proposal.kind === 'workflow') {
+          showToast(t('archWfAppliedToast', { name: res.appliedName }));
+        } else {
+          showToast(t('archWsAppliedToast', { name: res.appliedName }));
+        }
+
+        renderSidebar();
+        renderBreadcrumbs();
+        renderArchitect();
+      });
+    });
+
+    // Bind jump buttons on applied cards
+    stream.querySelectorAll('[data-arch-jump-canvas]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.archJumpCanvas) selectedRoomId = btn.dataset.archJumpCanvas;
+        setNav('canvas');
+      });
+    });
+    stream.querySelectorAll('[data-arch-jump-3d]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.archJump3d) selectedRoomId = btn.dataset.archJump3d;
+        showRunDrawer = false;
+        setNav('studio3d');
+      });
+    });
+
+    // Bind follow-up suggestion buttons
+    stream.querySelectorAll('[data-arch-followup]').forEach((btn) => {
+      btn.addEventListener('click', () => sendArchitectPrompt(btn.dataset.archFollowup));
+    });
+
+    stream.scrollTop = stream.scrollHeight;
+  }
+
+  async function sendArchitectPrompt(rawText, { isRetry = false } = {}) {
+    const text = String(rawText ?? '').trim();
+    if (!text || architectState.loading) return;
+
+    architectState.error = '';
+    architectState.lastPrompt = text;
+    if (!isRetry) {
+      architectState.messages.push({
+        id: `u-${Date.now().toString(36)}`,
+        role: 'user',
+        text,
+        time: t('now'),
+      });
+    }
+    architectState.loading = true;
+    const input = $('architect-input');
+    if (input && !isRetry) input.value = '';
+    renderArchitect();
+
+    try {
+      const payloadMessages = architectState.messages.map((m) => ({
+        role: m.role,
+        text: m.text,
+      }));
+      const context = architectEngine.buildWorkspaceContext(wfState, platformState);
+
+      const res = await fetch('/api/architect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: payloadMessages,
+          lang: i18n.getLang(),
+          context,
+        }),
+      });
+
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.ok) {
+        if (body.code === 'MISSING_API_KEY') {
+          architectState.error = t('archErrMissingKey');
+        } else {
+          architectState.error = body.error || t('archErrNetwork');
+        }
+        architectState.loading = false;
+        renderArchitect();
+        return;
+      }
+
+      const normalized = architectEngine.normalizeArchitectResponse(body.data || body);
+      architectState.messages.push({
+        id: `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        role: 'assistant',
+        text: normalized.reply,
+        analysis: normalized.analysis,
+        proposals: normalized.proposals,
+        time: t('now'),
+      });
+    } catch {
+      architectState.error = t('archErrNetwork');
+    } finally {
+      architectState.loading = false;
+      renderArchitect();
+    }
+  }
+
   // ===== 1. Overview Dashboard =====
   function renderOverview() {
     const ws = getActiveWorkspace();
@@ -495,38 +1150,116 @@
       ? wsWorkflows
           .map((item) => `<option value="${esc(item.id)}" ${item.id === wf?.id ? 'selected' : ''}>${esc(item.name)}</option>`)
           .join('')
-      : '<option value="">ابتدا ورک‌فلو بسازید</option>';
+      : `<option value="">${esc(t('ovNoWorkflowOpt'))}</option>`;
 
     if (!$('quick-brief-input').value.trim() && wf?.brief) {
       $('quick-brief-input').value = wf.brief;
     }
 
     $('overview-subtitle').textContent = ws
-      ? `فضای کاری «${ws.name}» — مدیریت اتاق‌ها، ایجنت‌ها، ابزارهای متصل و صف اجراها`
-      : 'مدیریت اتاق‌های کار چندایجنتی و وضعیت اجراها';
+      ? t('ovSubWithWs', { ws: platformState.settings.orgName || ws.name })
+      : t('ovSubDefault');
+
+    const ratioMetrics = presets
+      ? presets.computeWorkspaceMetrics({ workflows: wsWorkflows, activeWorkflow: wf, runs, docs })
+      : { capacityRatioPct: 0, enabledRatioPct: 0, approvalRatioPct: 0 };
 
     $('overview-kpis').innerHTML = `
       <div class="kpi-cell">
-        <span class="kpi-label">ورک‌فلوهای فعال</span>
-        <span class="kpi-value tabular">${engine.faNum(metrics.workflowsCount)}</span>
-        <span class="kpi-sub">${wf ? `${engine.faNum(wf.rooms.length)} اتاق در ورک‌فلو جاری` : 'آماده ساخت ورک‌فلو'}</span>
+        <span class="kpi-label">${esc(t('ovKpiWf'))}</span>
+        <span class="kpi-value tabular">${fmtNum(metrics.workflowsCount)}</span>
+        <span class="kpi-sub">${wf ? esc(t('ovKpiCapacity', { pct: fmtNum(ratioMetrics.capacityRatioPct) })) : esc(t('ovKpiWfReady'))}</span>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${ratioMetrics.capacityRatioPct}%;background:#38bdf8;"></div></div>
       </div>
       <div class="kpi-cell">
-        <span class="kpi-label">ابزارها و ایجنت‌های آماده</span>
-        <span class="kpi-value tabular">${engine.faNum(metrics.activeToolsCount)}</span>
-        <span class="kpi-sub">متصل به اتاق‌های تخصصی</span>
+        <span class="kpi-label">${esc(t('ovKpiTools'))}</span>
+        <span class="kpi-value tabular">${fmtNum(metrics.activeToolsCount)}</span>
+        <span class="kpi-sub">${esc(t('ovKpiEnabledRatio', { pct: fmtNum(ratioMetrics.enabledRatioPct) }))}</span>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${ratioMetrics.enabledRatioPct}%;background:#14b8a6;"></div></div>
       </div>
       <div class="kpi-cell">
-        <span class="kpi-label">در انتظار تأیید انسانی</span>
-        <span class="kpi-value tabular">${engine.faNum(metrics.pendingReviewsCount)}</span>
-        <span class="kpi-sub">آماده بازبینی و انتشار</span>
+        <span class="kpi-label">${esc(t('ovKpiPending'))}</span>
+        <span class="kpi-value tabular">${fmtNum(metrics.pendingReviewsCount)}</span>
+        <span class="kpi-sub">${esc(t('ovKpiPendingSub'))}</span>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${runs.length ? Math.round((metrics.pendingReviewsCount / runs.length) * 100) : 0}%;background:#f59e0b;"></div></div>
       </div>
       <div class="kpi-cell">
-        <span class="kpi-label">اجراهای ثبت‌شده</span>
-        <span class="kpi-value tabular">${engine.faNum(metrics.totalRunsCount)}</span>
-        <span class="kpi-sub">${engine.faNum(metrics.docsCount)} سند در پایگاه دانش</span>
+        <span class="kpi-label">${esc(t('ovKpiRuns'))}</span>
+        <span class="kpi-value tabular">${fmtNum(metrics.totalRunsCount)}</span>
+        <span class="kpi-sub">${esc(t('ovKpiApprovalRate', { pct: fmtNum(ratioMetrics.approvalRatioPct) }))} · ${esc(t('ovKpiRunsSub', { n: fmtNum(metrics.docsCount) }))}</span>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${ratioMetrics.approvalRatioPct}%;background:#10b981;"></div></div>
       </div>
     `;
+
+    // Interactive Live Visual Workflow Blueprint Strip
+    const pipeEl = $('overview-pipeline-strip');
+    if (pipeEl) {
+      if (!wf || !wf.rooms.length) {
+        pipeEl.hidden = true;
+        pipeEl.innerHTML = '';
+      } else {
+        const { waves } = engine.validateWorkflowGraph(wf);
+        const arrowGlyph = i18n.getDir() === 'rtl' ? '←' : '→';
+        pipeEl.hidden = false;
+        pipeEl.innerHTML = `
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">${esc(t('ovBlueprintTitle'))} · ${esc(wf.name)}</h2>
+              <div class="meta-inline" style="margin-top:2px;"><span>${esc(t('ovBlueprintSub'))}</span></div>
+            </div>
+            <button type="button" id="btn-ov-pipe-canvas" class="btn-ghost btn-sm">${esc(t('navCanvas'))}</button>
+          </div>
+          <div class="pipeline-strip">
+            ${waves
+              .map((waveIds, wIdx) => {
+                const cards = waveIds
+                  .map((rid) => {
+                    const room = wf.rooms.find((r) => r.id === rid);
+                    if (!room) return '';
+                    const pal = engine.THEME_PALETTES[room.theme] || engine.THEME_PALETTES.teal;
+                    const activeTools = room.tools.filter((x) => x.enabled);
+                    const avatars = activeTools
+                      .slice(0, 3)
+                      .map((tool) => renderBotAvatar(tool.accessory, pal.hex, 26))
+                      .join('');
+                    const st = runState.roomStatus.get(room.id) || 'idle';
+                    return `
+                      <button type="button" class="pipeline-card" data-pipe-room="${esc(room.id)}">
+                        <span class="pipeline-card-accent" style="background:${pal.hex}"></span>
+                        <div class="pipeline-card-body">
+                          <div class="pipeline-card-title">${esc(room.title)}</div>
+                          <div class="pipeline-card-avatars">
+                            ${avatars || `<span style="font-size:11px;color:var(--ink-muted);">${esc(t('noToolsYet'))}</span>`}
+                          </div>
+                          <div class="meta-inline" style="justify-content:space-between;">
+                            <span>${esc(t('botCount', { n: fmtNum(activeTools.length) }))}</span>
+                            <span class="status-text" data-status="${esc(st)}" style="font-size:11px;">${esc(getToolStatusLabel(st))}</span>
+                          </div>
+                        </div>
+                      </button>
+                    `;
+                  })
+                  .join('');
+                return `${wIdx > 0 ? `<div class="pipeline-connector" aria-hidden="true">${arrowGlyph}</div>` : ''}
+                  <div class="pipeline-wave">
+                    <div class="pipeline-wave-title">${esc(t('stageLabel', { n: fmtNum(wIdx + 1) }))}</div>
+                    ${cards}
+                  </div>`;
+              })
+              .join('')}
+          </div>
+        `;
+        $('btn-ov-pipe-canvas')?.addEventListener('click', () => setNav('canvas'));
+        pipeEl.querySelectorAll('[data-pipe-room]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedRoomId = btn.dataset.pipeRoom;
+            showRunDrawer = false;
+            setNav('studio3d');
+            renderStudioUI();
+          });
+        });
+      }
+    }
 
     // Approvals Queue
     const pendingRuns = runs.filter((r) => r.status === 'pending_review').slice(0, 3);
@@ -534,8 +1267,8 @@
     if (!pendingRuns.length) {
       approvalsEl.innerHTML = `
         <div class="empty-state">
-          <div>${runs.length ? 'همهٔ خروجی‌های کارتابل بررسی و تأیید شده‌اند.' : 'هنوز هیچ اجرایی ثبت نشده است.'}</div>
-          <button type="button" id="btn-empty-run" class="btn-secondary btn-sm">${wf && wf.rooms.length ? 'اجرای ورک‌فلو' : 'ورود به طراح گرافیکی'}</button>
+          <div>${esc(runs.length ? t('ovAllApproved') : t('ovNoRunsYet'))}</div>
+          <button type="button" id="btn-empty-run" class="btn-secondary btn-sm">${esc(wf && wf.rooms.length ? t('runWorkflow') : t('ovOpenCanvasBtn'))}</button>
         </div>
       `;
       $('btn-empty-run')?.addEventListener('click', () => {
@@ -546,7 +1279,7 @@
       approvalsEl.innerHTML = pendingRuns
         .map((run) => {
           const lastRoom = run.roomOutputs[run.roomOutputs.length - 1];
-          const snippet = lastRoom?.items?.[0]?.text || 'خروجی آماده بررسی است.';
+          const snippet = lastRoom?.items?.[0]?.text || '';
           return `
             <div class="approval-row">
               <div class="approval-top">
@@ -555,18 +1288,18 @@
                   <div class="meta-inline">
                     <span>${esc(run.workflowName)}</span>
                     <span aria-hidden="true">·</span>
-                    <span>${esc(lastRoom?.roomTitle || 'خروجی نهایی')}</span>
+                    <span>${esc(lastRoom?.roomTitle || '')}</span>
                     <span aria-hidden="true">·</span>
                     <span class="tabular">${esc(run.startedAt)}</span>
                   </div>
                 </div>
-                <span class="status-text" data-status="${esc(run.status)}">${RUN_STATUS_LABELS[run.status]}</span>
+                <span class="status-text" data-status="${esc(run.status)}">${esc(getRunStatusLabel(run.status))}</span>
               </div>
               <p class="approval-snippet">${esc(snippet)}</p>
               <div class="approval-actions">
-                <button type="button" class="btn-primary btn-sm" data-approve-run="${esc(run.id)}">تأیید و نهایی‌سازی</button>
-                <button type="button" class="btn-secondary btn-sm" data-inspect-run="${esc(run.id)}">بازبینی کامل</button>
-                <button type="button" class="btn-ghost btn-sm" data-revise-run="${esc(run.id)}">نیازمند اصلاح</button>
+                <button type="button" class="btn-primary btn-sm" data-approve-run="${esc(run.id)}">${esc(t('ovApproveBtn'))}</button>
+                <button type="button" class="btn-secondary btn-sm" data-inspect-run="${esc(run.id)}">${esc(t('ovInspectBtn'))}</button>
+                <button type="button" class="btn-ghost btn-sm" data-revise-run="${esc(run.id)}">${esc(t('ovReviseBtn'))}</button>
               </div>
             </div>
           `;
@@ -575,19 +1308,19 @@
 
       approvalsEl.querySelectorAll('[data-approve-run]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const res = store.updateRunStatus(platformState, btn.dataset.approveRun, 'approved', 'تأیید سریع از نمای کلی');
+          const res = store.updateRunStatus(platformState, btn.dataset.approveRun, 'approved', t('ovApproveBtn'));
           if (res.ok) {
             commitPlatformState(res.state);
-            showToast('خروجی با موفقیت تأیید و نهایی شد');
+            showToast(t('toastApproved'));
           }
         });
       });
       approvalsEl.querySelectorAll('[data-revise-run]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const res = store.updateRunStatus(platformState, btn.dataset.reviseRun, 'needs_revision', 'ارسال به اتاق برای اصلاح مجدد');
+          const res = store.updateRunStatus(platformState, btn.dataset.reviseRun, 'needs_revision', t('ovReviseBtn'));
           if (res.ok) {
             commitPlatformState(res.state);
-            showToast('وضعیت به «نیازمند اصلاح» تغییر کرد');
+            showToast(t('toastRevision'));
           }
         });
       });
@@ -602,7 +1335,7 @@
     // Recent Runs Table
     const tbody = $('overview-runs-tbody');
     if (!runs.length) {
-      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--ink-muted);padding:18px;">هنوز اجرایی ثبت نشده است.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--ink-muted);padding:18px;">${esc(t('ovNoRunsYet'))}</td></tr>`;
     } else {
       tbody.innerHTML = runs
         .slice(0, 6)
@@ -611,7 +1344,7 @@
         <tr data-open-run="${esc(run.id)}">
           <td class="td-strong">${esc(run.brief)}</td>
           <td>${esc(run.workflowName)}</td>
-          <td><span class="status-text" data-status="${esc(run.status)}">${RUN_STATUS_LABELS[run.status] || run.status}</span></td>
+          <td><span class="status-text" data-status="${esc(run.status)}">${esc(getRunStatusLabel(run.status))}</span></td>
           <td class="tabular">${esc(run.startedAt)}</td>
         </tr>
       `,
@@ -630,8 +1363,8 @@
     if (!wf || !wf.rooms.length) {
       roomsEl.innerHTML = `
         <div class="empty-state">
-          <div>هنوز اتاقی در این ورک‌فلو ساخته نشده است.</div>
-          <button type="button" id="btn-ov-build-room" class="btn-secondary btn-sm">+ ساخت اولین اتاق کار</button>
+          <div>${esc(t('ovNoRoomsYet'))}</div>
+          <button type="button" id="btn-ov-build-room" class="btn-secondary btn-sm">${esc(t('ovCreateFirstRoom'))}</button>
         </div>
       `;
       $('btn-ov-build-room')?.addEventListener('click', () => {
@@ -642,7 +1375,7 @@
       roomsEl.innerHTML = wf.rooms
         .map((room) => {
           const pal = engine.THEME_PALETTES[room.theme] || engine.THEME_PALETTES.teal;
-          const enabledTools = room.tools.filter((t) => t.enabled).length;
+          const enabledTools = room.tools.filter((x) => x.enabled).length;
           return `
             <div class="room-roster-row">
               <div class="room-identity">
@@ -650,15 +1383,15 @@
                 <div style="min-width:0;">
                   <div class="room-roster-title">${esc(room.title)}</div>
                   <div class="meta-inline">
-                    <span>${engine.faNum(enabledTools)} ابزار فعال</span>
+                    <span>${esc(t('activeToolsCount', { n: fmtNum(enabledTools) }))}</span>
                     <span aria-hidden="true">·</span>
                     <span>${esc(room.role)}</span>
                   </div>
                 </div>
               </div>
               <div class="room-roster-actions">
-                <button type="button" class="btn-secondary btn-sm" data-open-room-3d="${esc(room.id)}">اتاق سه‌بعدی</button>
-                <button type="button" class="btn-ghost btn-sm" data-open-room-chat="${esc(room.id)}">گفت‌وگو</button>
+                <button type="button" class="btn-secondary btn-sm" data-open-room-3d="${esc(room.id)}">${esc(t('ovRoom3dBtn'))}</button>
+                <button type="button" class="btn-ghost btn-sm" data-open-room-chat="${esc(room.id)}">${esc(t('ovChatBtn'))}</button>
               </div>
             </div>
           `;
@@ -685,8 +1418,8 @@
     if (!docs.length) {
       docsEl.innerHTML = `
         <div class="empty-state">
-          <div>هنوز سندی به پایگاه دانش این فضا اضافه نشده است.</div>
-          <button type="button" id="btn-ov-add-doc" class="btn-secondary btn-sm">+ افزودن سند</button>
+          <div>${esc(t('ovNoDocsYet'))}</div>
+          <button type="button" id="btn-ov-add-doc" class="btn-secondary btn-sm">${esc(t('ovAddDocBtn'))}</button>
         </div>
       `;
       $('btn-ov-add-doc')?.addEventListener('click', () => {
@@ -704,10 +1437,10 @@
             <div class="meta-inline">
               <span>${esc(doc.type)}</span>
               <span aria-hidden="true">·</span>
-              <span class="tabular">${engine.faNum(doc.rooms.length)} اتاق متصل</span>
+              <span class="tabular">${esc(t('connectedRoomsCount', { n: fmtNum(doc.rooms.length) }))}</span>
             </div>
           </div>
-          <button type="button" class="btn-ghost btn-sm" data-open-doc="${esc(doc.id)}">مشاهده</button>
+          <button type="button" class="btn-ghost btn-sm" data-open-doc="${esc(doc.id)}">${esc(t('ovViewBtn'))}</button>
         </div>
       `,
         )
@@ -743,7 +1476,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'room-tag';
-      btn.setAttribute('aria-label', `انتخاب ${room.title}`);
+      btn.setAttribute('aria-label', room.title);
       btn.innerHTML = `
         <span class="room-swatch" style="background:${palette.hex}"></span>
         <span class="room-tag-text">
@@ -786,14 +1519,11 @@
       sBtn.type = 'button';
       sBtn.className = 'empty-slot-tag';
       sBtn.dataset.emptySlot = String(slot);
-      sBtn.textContent = `+ ساخت اتاق (${engine.faNum(slot + 1)})`;
+      sBtn.textContent = t('studioEmptySlotTag', { n: fmtNum(slot + 1) });
       sBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!getActiveWorkflow()) {
-          openAddWorkflowDialog();
-        } else {
-          openAddRoomDialog(slot);
-        }
+        if (!getActiveWorkflow()) openAddWorkflowDialog();
+        else openAddRoomDialog(slot);
       });
       sAnchor.appendChild(sBtn);
       labelsLayer.appendChild(sAnchor);
@@ -810,9 +1540,9 @@
       const entry = roomLabelEls.get(room.id);
       if (!entry) return;
       const st = runState.roomStatus.get(room.id) || 'idle';
-      const activeTools = room.tools.filter((t) => t.enabled).length;
+      const activeTools = room.tools.filter((x) => x.enabled).length;
       entry.btn.dataset.connectSource = String(connectMode && connectSourceId === room.id);
-      entry.meta.textContent = `${engine.faNum(activeTools)} ابزار · ${TOOL_STATUS_LABELS[st] || 'آماده'}`;
+      entry.meta.textContent = `${t('botCount', { n: fmtNum(activeTools) })} · ${getToolStatusLabel(st)}`;
 
       room.tools.forEach((tool) => {
         const key = `${room.id}:${tool.id}`;
@@ -820,7 +1550,7 @@
         if (!bEntry) return;
         const bst = !tool.enabled ? 'disabled' : runState.botStatus.get(key) || 'idle';
         bEntry.btn.dataset.status = bst;
-        bEntry.btn.textContent = bst === 'running' ? `${tool.name} · در حال اجرا` : tool.name;
+        bEntry.btn.textContent = bst === 'running' ? `${tool.name} · ${getToolStatusLabel('running')}` : tool.name;
       });
     });
   }
@@ -896,7 +1626,7 @@
       campus?.setConnectSource(null);
       if (res.ok) {
         saveWfState(res.workflow, { keepCamera: true });
-        showToast(exists ? 'اتصال بین دو اتاق قطع شد' : 'مسیر ورک‌فلو بین دو اتاق متصل شد');
+        showToast(exists ? t('toastEdgeCut') : t('toastEdgeAdded'));
       } else {
         showToast(res.error);
       }
@@ -928,13 +1658,12 @@
     const wsWorkflows = getWorkspaceWorkflows();
     const wf = getActiveWorkflow();
 
-    // Toolbar controls
     const wfSel = $('studio-wf-select');
     wfSel.innerHTML = wsWorkflows.length
       ? wsWorkflows
           .map((item) => `<option value="${esc(item.id)}" ${item.id === wf?.id ? 'selected' : ''}>${esc(item.name)}</option>`)
           .join('')
-      : '<option value="">بدون ورک‌فلو</option>';
+      : `<option value="">${esc(t('studioNoWfOpt'))}</option>`;
     if (document.activeElement !== $('studio-brief-input')) {
       $('studio-brief-input').value = wf?.brief || '';
     }
@@ -944,16 +1673,16 @@
     if (!wf) {
       banner.hidden = false;
       banner.innerHTML = `
-        <span>ابتدا یک ورک‌فلو بسازید تا اتاق‌های خود را در فضای سه‌بعدی بچینید</span>
-        <button type="button" id="btn-banner-new-wf">+ ورک‌فلو جدید</button>
+        <span>${esc(t('studioBannerNoWf'))}</span>
+        <button type="button" id="btn-banner-new-wf">${esc(t('newWorkflowBtn'))}</button>
       `;
       $('btn-banner-new-wf')?.addEventListener('click', () => openAddWorkflowDialog());
     } else if (connectMode) {
       const srcRoom = connectSourceId ? wf.rooms.find((r) => r.id === connectSourceId) : null;
       banner.hidden = false;
       banner.innerHTML = `
-        <span>${srcRoom ? `مبدأ: «${esc(srcRoom.title)}» — حالا روی اتاق مقصد کلیک کنید` : 'حالت اتصال: ابتدا اتاق مبدأ و سپس اتاق مقصد را انتخاب کنید'}</span>
-        <button type="button" id="btn-banner-exit-connect">اتمام</button>
+        <span>${esc(srcRoom ? t('studioBannerConnectFrom', { title: srcRoom.title }) : t('studioBannerConnectPick'))}</span>
+        <button type="button" id="btn-banner-exit-connect">${esc(t('studioBannerDone'))}</button>
       `;
       $('btn-banner-exit-connect')?.addEventListener('click', () => toggleConnectMode(false));
     } else if (selectedRoomId) {
@@ -961,8 +1690,8 @@
       banner.hidden = !room;
       if (room) {
         banner.innerHTML = `
-          <span>${esc(room.title)} · روی هر ایجنت یا ابزار کلیک کنید تا اجرا شود</span>
-          <button type="button" id="btn-banner-overview">بازگشت به کل فضا</button>
+          <span>${esc(t('studioBannerRoomHint', { title: room.title }))}</span>
+          <button type="button" id="btn-banner-overview">${esc(t('studioBannerBackAll'))}</button>
         `;
         $('btn-banner-overview')?.addEventListener('click', () => {
           selectedRoomId = null;
@@ -973,8 +1702,8 @@
     } else if (wf.rooms.length === 0) {
       banner.hidden = false;
       banner.innerHTML = `
-        <span>زمین استودیو خالی است — روی یکی از جایگاه‌های «+ ساخت اتاق» کلیک کنید</span>
-        <button type="button" id="btn-banner-add-room">+ ساخت اتاق</button>
+        <span>${esc(t('studioBannerEmpty'))}</span>
+        <button type="button" id="btn-banner-add-room">${esc(t('studioBannerAddRoom'))}</button>
       `;
       $('btn-banner-add-room')?.addEventListener('click', () => openAddRoomDialog());
     } else {
@@ -989,6 +1718,7 @@
     } else {
       bar.hidden = false;
       const { waves } = engine.validateWorkflowGraph(wf);
+      const arrowGlyph = i18n.getDir() === 'rtl' ? '←' : '→';
       bar.innerHTML = waves
         .map((wave, idx) => {
           const items = wave
@@ -1002,7 +1732,7 @@
               </button>`;
             })
             .join('');
-          return `${idx > 0 ? '<span class="stage-arrow" aria-hidden="true">←</span>' : ''}${items}`;
+          return `${idx > 0 ? `<span class="stage-arrow" aria-hidden="true">${arrowGlyph}</span>` : ''}${items}`;
         })
         .join('');
       bar.querySelectorAll('[data-step-room]').forEach((btn) => {
@@ -1019,8 +1749,8 @@
       inspector.hidden = false;
       runDrawer.hidden = true;
       $('inspector-title').textContent = activeRoom.title;
-      const enabledCount = activeRoom.tools.filter((t) => t.enabled).length;
-      $('inspector-meta').textContent = `${activeRoom.role} · ${engine.faNum(enabledCount)} ابزار فعال`;
+      const enabledCount = activeRoom.tools.filter((x) => x.enabled).length;
+      $('inspector-meta').textContent = `${activeRoom.role} · ${t('activeToolsCount', { n: fmtNum(enabledCount) })}`;
 
       inspector.querySelectorAll('[data-tab]').forEach((tBtn) => {
         tBtn.setAttribute('aria-pressed', String(tBtn.dataset.tab === inspectorTab));
@@ -1045,13 +1775,13 @@
                           <div class="tool-desc">${esc(tool.desc)}</div>
                         </div>
                       </div>
-                      <button type="button" class="switch" role="switch" aria-checked="${tool.enabled}" data-toggle-tool="${esc(tool.id)}" aria-label="فعال‌سازی ${esc(tool.name)}"></button>
+                      <button type="button" class="switch" role="switch" aria-checked="${tool.enabled}" data-toggle-tool="${esc(tool.id)}" aria-label="${esc(tool.name)}"></button>
                     </div>
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                      <span class="status-text" data-status="${esc(st)}">${TOOL_STATUS_LABELS[st] || 'آماده'}</span>
+                      <span class="status-text" data-status="${esc(st)}">${esc(getToolStatusLabel(st))}</span>
                       <div style="display:flex;gap:6px;">
-                        <button type="button" class="btn-secondary btn-sm" data-run-tool="${esc(tool.id)}" ${!tool.enabled ? 'disabled' : ''}>اجرای ابزار</button>
-                        <button type="button" class="btn-ghost btn-sm" data-del-tool="${esc(tool.id)}">حذف</button>
+                        <button type="button" class="btn-secondary btn-sm" data-run-tool="${esc(tool.id)}" ${!tool.enabled ? 'disabled' : ''}>${esc(t('inspectorRunTool'))}</button>
+                        <button type="button" class="btn-ghost btn-sm" data-del-tool="${esc(tool.id)}">${esc(t('inspectorDelete'))}</button>
                       </div>
                     </div>
                     ${
@@ -1063,14 +1793,20 @@
                 `;
               })
               .join('')
-          : '<div class="empty-state" style="padding:18px 10px;">هنوز ایجنت یا ابزاری به این اتاق اضافه نشده است.</div>';
+          : `<div class="empty-state" style="padding:18px 10px;">${esc(t('inspectorNoTools'))}</div>`;
 
         body.innerHTML =
           rowsHtml +
           `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-            <button type="button" id="btn-room-create-bot" class="btn-primary btn-sm" style="flex:1;" ${activeRoom.tools.length >= 4 ? 'disabled' : ''}>+ افزودن ایجنت و ابزار جدید</button>
-            <button type="button" id="btn-room-add-from-lib" class="btn-secondary btn-sm">کاتالوگ ابزارها</button>
+            <button type="button" id="btn-room-create-bot" class="btn-primary btn-sm" style="flex:1;" ${activeRoom.tools.length >= 4 ? 'disabled' : ''}>${esc(t('inspectorAddBotBtn'))}</button>
+            <button type="button" id="btn-room-add-from-lib" class="btn-secondary btn-sm">${esc(t('inspectorCatalogBtn'))}</button>
+            <button type="button" id="btn-room-cycle-theme" class="btn-ghost btn-sm" title="${esc(t('studioThemeBtn'))}">
+              <span class="room-color-mark" style="background:${roomPalette.hex};display:inline-block;"></span>
+              <span>${esc(t('studioThemeBtn'))}</span>
+            </button>
           </div>`;
+
+        $('btn-room-cycle-theme')?.addEventListener('click', () => cycleRoomTheme(activeRoom.id));
 
         body.querySelectorAll('.tool-row[data-tool-id]').forEach((row) => {
           row.addEventListener('mouseenter', () => campus?.setHoveredBot(activeRoom.id, row.dataset.toolId));
@@ -1090,7 +1826,7 @@
             const res = engine.removeToolBotFromRoom(wf, activeRoom.id, btn.dataset.delTool);
             if (res.ok) {
               saveWfState(res.workflow, { keepCamera: true });
-              showToast('ابزار از اتاق حذف شد');
+              showToast(t('toastToolDeleted'));
             } else {
               showToast(res.error);
             }
@@ -1110,47 +1846,47 @@
           .join('');
         body.innerHTML = `
           <div class="field">
-            <label>ورودی‌ها (${engine.faNum(incoming.length)})</label>
+            <label>${esc(t('inspectorInputs', { n: fmtNum(incoming.length) }))}</label>
             ${
               incoming.length
                 ? incoming
                     .map((e) => {
                       const src = wf.rooms.find((r) => r.id === e.from);
                       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
-                        <span>از ${esc(src?.title || e.from)}</span>
-                        <button type="button" class="btn-ghost btn-sm" data-rm-edge="${esc(e.from)}|${esc(e.to)}">قطع</button>
+                        <span>${esc(t('fromRoom', { title: src?.title || e.from }))}</span>
+                        <button type="button" class="btn-ghost btn-sm" data-rm-edge="${esc(e.from)}|${esc(e.to)}">${esc(t('inspectorDisconnect'))}</button>
                       </div>`;
                     })
                     .join('')
-                : '<div style="font-size:12.5px;color:var(--ink-muted);">نقطه شروع ورک‌فلو (ورودی مستقیم از موضوع پروژه)</div>'
+                : `<div style="font-size:12.5px;color:var(--ink-muted);">${esc(t('inspectorStartNode'))}</div>`
             }
           </div>
           <div class="field" style="margin-top:8px;">
-            <label>خروجی‌ها (${engine.faNum(outgoing.length)})</label>
+            <label>${esc(t('inspectorOutputs', { n: fmtNum(outgoing.length) }))}</label>
             ${
               outgoing.length
                 ? outgoing
                     .map((e) => {
                       const dst = wf.rooms.find((r) => r.id === e.to);
                       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
-                        <span>به ${esc(dst?.title || e.to)}</span>
-                        <button type="button" class="btn-ghost btn-sm" data-rm-edge="${esc(e.from)}|${esc(e.to)}">قطع</button>
+                        <span>${esc(t('toRoom', { title: dst?.title || e.to }))}</span>
+                        <button type="button" class="btn-ghost btn-sm" data-rm-edge="${esc(e.from)}|${esc(e.to)}">${esc(t('inspectorDisconnect'))}</button>
                       </div>`;
                     })
                     .join('')
-                : '<div style="font-size:12.5px;color:var(--ink-muted);">مرحله پایانی (تحویل خروجی به کارتابل تأیید)</div>'
+                : `<div style="font-size:12.5px;color:var(--ink-muted);">${esc(t('inspectorEndNode'))}</div>`
             }
           </div>
           ${
             targetOptions
               ? `<div style="display:flex;gap:8px;margin-top:10px;">
                   <select id="sel-add-edge" class="select" style="height:32px;padding:0 8px;">${targetOptions}</select>
-                  <button type="button" id="btn-do-add-edge" class="btn-primary btn-sm">اتصال</button>
+                  <button type="button" id="btn-do-add-edge" class="btn-primary btn-sm">${esc(t('inspectorConnectBtn'))}</button>
                 </div>`
               : ''
           }
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-            <button type="button" id="btn-delete-room" class="btn-ghost btn-sm" style="color:var(--danger);">حذف این اتاق از ورک‌فلو</button>
+            <button type="button" id="btn-delete-room" class="btn-ghost btn-sm" style="color:var(--danger);">${esc(t('inspectorDeleteRoom'))}</button>
           </div>
         `;
         body.querySelectorAll('[data-rm-edge]').forEach((btn) => {
@@ -1165,7 +1901,7 @@
           const res = engine.addEdge(wf, activeRoom.id, toId);
           if (res.ok) {
             saveWfState(res.workflow, { keepCamera: true });
-            showToast('اتصال جدید برقرار شد');
+            showToast(t('toastEdgeAdded'));
           } else {
             showToast(res.error);
           }
@@ -1175,14 +1911,14 @@
           if (res.ok) {
             selectedRoomId = null;
             saveWfState(res.workflow, { keepCamera: false });
-            showToast('اتاق کار حذف شد');
+            showToast(t('toastRoomDeleted'));
           } else {
             showToast(res.error);
           }
         });
       } else {
         const roomOutputs = activeRoom.tools
-          .map((t) => ({ tool: t, out: runState.outputs.get(`${activeRoom.id}:${t.id}`) }))
+          .map((tool) => ({ tool, out: runState.outputs.get(`${activeRoom.id}:${tool.id}`) }))
           .filter((x) => x.out);
         body.innerHTML = roomOutputs.length
           ? roomOutputs
@@ -1195,7 +1931,7 @@
           `,
               )
               .join('')
-          : '<div class="empty-state">هنوز خروجی برای این اتاق ثبت نشده است. روی «اجرای ابزار» یا «اجرای ورک‌فلو» بزنید.</div>';
+          : `<div class="empty-state">${esc(t('inspectorNoOutputs'))}</div>`;
       }
     } else if (showRunDrawer && wf) {
       inspector.hidden = true;
@@ -1207,6 +1943,7 @@
     }
 
     refreshStudioLabelStates();
+    syncStudioDockUI();
   }
 
   function renderLiveRunDrawer() {
@@ -1214,21 +1951,21 @@
     if (!wf) return;
     const pct = runState.totalWaves ? Math.round((runState.completedWaves / runState.totalWaves) * 100) : 0;
     $('run-progress-fill').style.width = `${pct}%`;
-    $('run-panel-title').textContent = runState.running ? 'اجرای زنده ورک‌فلو' : 'نتیجه اجرای ورک‌فلو';
-    $('run-panel-meta').textContent = `${wf.brief || wf.name} · ${engine.faNum(runState.completedWaves)} از ${engine.faNum(runState.totalWaves)} مرحله`;
+    $('run-panel-title').textContent = runState.running ? t('runPanelLive') : t('runPanelResult');
+    $('run-panel-meta').textContent = `${wf.brief || wf.name} · ${t('waveProgress', { done: fmtNum(runState.completedWaves), total: fmtNum(runState.totalWaves) })}`;
 
     const body = $('run-panel-body');
     body.innerHTML = wf.rooms
       .map((room) => {
         const st = runState.roomStatus.get(room.id) || 'idle';
         const items = room.tools
-          .map((t) => ({ tool: t, out: runState.outputs.get(`${room.id}:${t.id}`) }))
+          .map((tool) => ({ tool, out: runState.outputs.get(`${room.id}:${tool.id}`) }))
           .filter((x) => x.out);
         return `
           <div class="tool-row">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong style="font-size:13.5px;">${esc(room.title)}</strong>
-              <span class="status-text" data-status="${esc(st)}">${TOOL_STATUS_LABELS[st] || 'آماده'}</span>
+              <span class="status-text" data-status="${esc(st)}">${esc(getToolStatusLabel(st))}</span>
             </div>
             ${items
               .map(
@@ -1254,7 +1991,7 @@
         ? wsWorkflows
             .map((item) => `<option value="${esc(item.id)}" ${item.id === wf?.id ? 'selected' : ''}>${esc(item.name)}</option>`)
             .join('')
-        : '<option value="">بدون ورک‌فلو</option>';
+        : `<option value="">${esc(t('studioNoWfOpt'))}</option>`;
     }
 
     const banner = $('canvas-connect-banner');
@@ -1262,12 +1999,8 @@
       const srcRoom = connectSourceId ? wf.rooms.find((r) => r.id === connectSourceId) : null;
       banner.hidden = false;
       banner.innerHTML = `
-        <span>${
-          srcRoom
-            ? `اتصال از «${esc(srcRoom.title)}» — حالا روی پورت ورودی یا کارت اتاق مقصد کلیک کنید`
-            : 'حالت اتصال فعال است: روی پورت خروجی اتاق مبدأ و سپس پورت ورودی اتاق مقصد کلیک کنید'
-        }</span>
-        <button type="button" id="btn-canvas-exit-connect" class="btn-secondary btn-sm">اتمام</button>
+        <span>${esc(srcRoom ? t('canvasBannerFrom', { title: srcRoom.title }) : t('canvasBannerPick'))}</span>
+        <button type="button" id="btn-canvas-exit-connect" class="btn-secondary btn-sm">${esc(t('studioBannerDone'))}</button>
       `;
       $('btn-canvas-exit-connect')?.addEventListener('click', () => toggleConnectMode(false));
     } else {
@@ -1283,51 +2016,57 @@
       const emptyEl = document.createElement('div');
       emptyEl.className = 'canvas-empty-card';
       emptyEl.innerHTML = `
-        <h2>هنوز ورک‌فلویی در این فضا ندارید</h2>
-        <p>اولین ورک‌فلو را بسازید تا بتوانید اتاق‌ها، ایجنت‌ها و ابزارهای واقعی را روی بوم طراحی کنید.</p>
-        <button type="button" id="btn-canvas-empty-new-wf" class="btn-primary">+ ساخت اولین ورک‌فلو</button>
+        <h2>${esc(t('canvasEmptyNoWfTitle'))}</h2>
+        <p>${esc(t('canvasEmptyNoWfDesc'))}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" id="btn-canvas-empty-new-wf" class="btn-primary">${esc(t('canvasEmptyNoWfBtn'))}</button>
+          <button type="button" id="btn-canvas-empty-arch" class="btn-secondary">${esc(t('navArchitect'))}</button>
+        </div>
       `;
       board.appendChild(emptyEl);
       $('btn-canvas-empty-new-wf')?.addEventListener('click', () => openAddWorkflowDialog());
+      $('btn-canvas-empty-arch')?.addEventListener('click', () => setNav('architect'));
       return;
     }
 
     if (!wf.rooms.length) {
-      $('canvas-subtitle').innerHTML = `<span>۰ اتاق</span><span aria-hidden="true">·</span><span>بوم خالی</span>`;
+      $('canvas-subtitle').innerHTML = `<span>${esc(t('roomCount', { n: fmtNum(0) }))}</span><span aria-hidden="true">·</span><span>${esc(t('emptyCanvasTag'))}</span>`;
       $('graph-svg').innerHTML = '';
       const emptyEl = document.createElement('div');
       emptyEl.className = 'canvas-empty-card';
       emptyEl.innerHTML = `
         <svg viewBox="0 0 220 64" width="220" height="64" fill="none" aria-hidden="true">
-          <rect x="6" y="8" width="60" height="48" rx="8" fill="#162033" stroke="#475569" stroke-dasharray="4 3"/>
+          <rect x="6" y="8" width="60" height="48" rx="8" fill="#151b24" stroke="#475569" stroke-dasharray="4 3"/>
           <path d="M66 32 H96" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/>
-          <rect x="96" y="8" width="60" height="48" rx="8" fill="rgba(20,184,166,0.16)" stroke="#2dd4bf"/>
+          <rect x="96" y="8" width="60" height="48" rx="8" fill="rgba(13,148,136,0.16)" stroke="#2dd4bf"/>
           <line x1="126" y1="24" x2="126" y2="40" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"/>
           <line x1="118" y1="32" x2="134" y2="32" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"/>
           <path d="M156 32 H186" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/>
-          <circle cx="198" cy="32" r="12" fill="#162033" stroke="#334155" stroke-dasharray="4 3"/>
+          <circle cx="198" cy="32" r="12" fill="#151b24" stroke="#334155" stroke-dasharray="4 3"/>
         </svg>
-        <h2>ورک‌فلو «${esc(wf.name)}» خالی است</h2>
-        <p>اولین اتاق کار خودتان را بسازید، ایجنت‌ها و ابزارهای متصل را تعریف کنید و اتاق‌ها را با سیم گرافیکی به هم وصل کنید.</p>
+        <h2>${esc(t('canvasEmptyNoRoomsTitle', { name: wf.name }))}</h2>
+        <p>${esc(t('canvasEmptyNoRoomsDesc'))}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-          <button type="button" id="btn-canvas-empty-add-room" class="btn-primary">+ ساخت اولین اتاق کار</button>
-          <button type="button" id="btn-canvas-empty-3d" class="btn-secondary">مشاهده زمین سه‌بعدی</button>
+          <button type="button" id="btn-canvas-empty-add-room" class="btn-primary">${esc(t('ovCreateFirstRoom'))}</button>
+          <button type="button" id="btn-canvas-empty-arch" class="btn-secondary">${esc(t('navArchitect'))}</button>
+          <button type="button" id="btn-canvas-empty-3d" class="btn-ghost">${esc(t('canvasEmpty3dBtn'))}</button>
         </div>
       `;
       board.appendChild(emptyEl);
       $('btn-canvas-empty-add-room')?.addEventListener('click', () => openAddRoomDialog());
+      $('btn-canvas-empty-arch')?.addEventListener('click', () => setNav('architect'));
       $('btn-canvas-empty-3d')?.addEventListener('click', () => setNav('studio3d'));
       return;
     }
 
     const { waves } = engine.validateWorkflowGraph(wf);
     const totalBots = wf.rooms.reduce((acc, r) => acc + r.tools.length, 0);
-    $('canvas-subtitle').innerHTML = `<span>${engine.faNum(wf.rooms.length)} اتاق</span><span aria-hidden="true">·</span><span>${engine.faNum(totalBots)} ابزار متصل</span><span aria-hidden="true">·</span><span>${engine.faNum(wf.edges.length)} اتصال</span>`;
+    $('canvas-subtitle').innerHTML = `<span>${esc(t('roomCount', { n: fmtNum(wf.rooms.length) }))}</span><span aria-hidden="true">·</span><span>${esc(t('connectedToolsCount', { n: fmtNum(totalBots) }))}</span><span aria-hidden="true">·</span><span>${esc(t('edgesCount', { n: fmtNum(wf.edges.length) }))}</span>`;
 
     waves.forEach((waveIds, wIdx) => {
       const col = document.createElement('div');
       col.className = 'graph-wave';
-      col.innerHTML = `<div class="graph-wave-label">مرحله ${engine.faNum(wIdx + 1)}</div>`;
+      col.innerHTML = `<div class="graph-wave-label">${esc(t('stageLabel', { n: fmtNum(wIdx + 1) }))}</div>`;
 
       waveIds.forEach((rid) => {
         const room = wf.rooms.find((r) => r.id === rid);
@@ -1345,25 +2084,25 @@
         const botsHtml = room.tools.length
           ? room.tools
               .map(
-                (t) => `
+                (tool) => `
               <div class="graph-bot-item">
                 <div class="graph-bot-info">
-                  ${renderBotAvatar(t.accessory, pal.hex, 26)}
-                  <span class="graph-bot-name" title="${esc(t.desc)}">${esc(t.name)}</span>
+                  ${renderBotAvatar(tool.accessory, pal.hex, 26)}
+                  <span class="graph-bot-name" title="${esc(tool.desc)}">${esc(tool.name)}</span>
                 </div>
                 <div class="graph-bot-actions">
-                  <button type="button" class="switch" role="switch" aria-checked="${t.enabled}" data-canvas-toggle-bot="${esc(room.id)}|${esc(t.id)}" aria-label="وضعیت ${esc(t.name)}"></button>
-                  <button type="button" class="mini-icon-btn danger" data-canvas-del-bot="${esc(room.id)}|${esc(t.id)}" title="حذف ابزار" aria-label="حذف ${esc(t.name)}">×</button>
+                  <button type="button" class="switch" role="switch" aria-checked="${tool.enabled}" data-canvas-toggle-bot="${esc(room.id)}|${esc(tool.id)}" aria-label="${esc(tool.name)}"></button>
+                  <button type="button" class="mini-icon-btn danger" data-canvas-del-bot="${esc(room.id)}|${esc(tool.id)}" title="${esc(t('inspectorDelete'))}" aria-label="${esc(t('inspectorDelete'))}">×</button>
                 </div>
               </div>
             `,
               )
               .join('')
-          : `<div style="font-size:12px;color:var(--ink-muted);padding:2px 0;">هنوز ابزاری اضافه نشده است</div>`;
+          : `<div style="font-size:12px;color:var(--ink-muted);padding:2px 0;">${esc(t('noToolsYet'))}</div>`;
 
         card.innerHTML = `
-          <button type="button" class="graph-port" data-port-in="${esc(room.id)}" title="پورت ورودی — کلیک برای پایان اتصال" aria-label="پورت ورودی ${esc(room.title)}"></button>
-          <button type="button" class="graph-port" data-port-out="${esc(room.id)}" data-active="${isSource}" title="پورت خروجی — کلیک برای شروع اتصال به اتاق بعدی" aria-label="پورت خروجی ${esc(room.title)}"></button>
+          <button type="button" class="graph-port" data-port-in="${esc(room.id)}" title="${esc(t('canvasPortInTitle'))}" aria-label="${esc(t('canvasPortInTitle'))}"></button>
+          <button type="button" class="graph-port" data-port-out="${esc(room.id)}" data-active="${isSource}" title="${esc(t('canvasPortOutTitle'))}" aria-label="${esc(t('canvasPortOutTitle'))}"></button>
           <div class="graph-node-accent" style="background:${pal.hex}"></div>
           <div class="graph-node-inner">
             <div class="graph-node-head">
@@ -1371,19 +2110,25 @@
                 <h3 class="graph-node-title" data-canvas-open-3d="${esc(room.id)}">${esc(room.title)}</h3>
                 <div class="graph-node-role">${esc(room.role)}</div>
               </div>
-              <button type="button" class="mini-icon-btn danger" data-canvas-del-room="${esc(room.id)}" title="حذف اتاق" aria-label="حذف ${esc(room.title)}">×</button>
+              <div class="graph-node-tools">
+                <button type="button" class="graph-theme-btn" data-canvas-cycle-theme="${esc(room.id)}" title="${esc(t('canvasCycleTheme'))}" aria-label="${esc(t('canvasCycleTheme'))}">
+                  <span class="graph-theme-swatch" style="background:${pal.hex}"></span>
+                </button>
+                <button type="button" class="mini-icon-btn" data-canvas-quick-run="${esc(room.id)}" title="${esc(t('canvasQuickRunRoom'))}" aria-label="${esc(t('canvasQuickRunRoom'))}">▶</button>
+                <button type="button" class="mini-icon-btn danger" data-canvas-del-room="${esc(room.id)}" title="${esc(t('inspectorDelete'))}" aria-label="${esc(t('inspectorDelete'))}">×</button>
+              </div>
             </div>
             <div class="graph-node-bots">
               ${botsHtml}
               ${
                 room.tools.length < 4
-                  ? `<button type="button" class="graph-add-bot-btn" data-canvas-add-bot="${esc(room.id)}">+ افزودن ایجنت و ابزار</button>`
-                  : `<div style="font-size:11.5px;color:var(--ink-muted);text-align:center;">ظرفیت ۴ ابزار تکمیل است</div>`
+                  ? `<button type="button" class="graph-add-bot-btn" data-canvas-add-bot="${esc(room.id)}">${esc(t('canvasAddBotBtn'))}</button>`
+                  : `<div style="font-size:11.5px;color:var(--ink-muted);text-align:center;">${esc(t('capacityFull'))}</div>`
               }
             </div>
             <div class="graph-node-foot">
-              <span class="status-text" data-status="${esc(st)}">${TOOL_STATUS_LABELS[st] || 'آماده'}</span>
-              <button type="button" class="btn-ghost btn-sm" data-canvas-open-3d="${esc(room.id)}" style="min-height:26px;padding:0 8px;font-size:12px;">نمای سه‌بعدی</button>
+              <span class="status-text" data-status="${esc(st)}">${esc(getToolStatusLabel(st))}</span>
+              <button type="button" class="btn-ghost btn-sm" data-canvas-open-3d="${esc(room.id)}" style="min-height:26px;padding:0 8px;font-size:12px;">${esc(t('canvasTo3dBtn'))}</button>
             </div>
           </div>
         `;
@@ -1397,7 +2142,7 @@
           } else {
             connectMode = true;
             connectSourceId = room.id;
-            showToast(`حالا روی پورت ورودی اتاق مقصد کلیک کنید`);
+            showToast(t('toastPickTargetPort'));
           }
           $('btn-canvas-connect')?.setAttribute('aria-pressed', String(connectMode));
           renderCanvas();
@@ -1406,7 +2151,7 @@
         card.querySelector('[data-port-in]')?.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!connectSourceId) {
-            showToast('ابتدا پورت خروجی (سمت چپ) اتاق مبدأ را کلیک کنید');
+            showToast(t('toastPickSourcePortFirst'));
             return;
           }
           if (connectSourceId === room.id) {
@@ -1424,7 +2169,7 @@
           $('btn-canvas-connect')?.setAttribute('aria-pressed', 'false');
           if (res.ok) {
             saveWfState(res.workflow, { keepCamera: true });
-            showToast(exists ? 'اتصال قطع شد' : 'اتصال بین دو اتاق برقرار شد');
+            showToast(exists ? t('toastEdgeCut') : t('toastEdgeAdded'));
           } else {
             showToast(res.error);
             renderCanvas();
@@ -1441,12 +2186,22 @@
           });
         });
 
+        card.querySelector('[data-canvas-cycle-theme]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cycleRoomTheme(room.id);
+        });
+
+        card.querySelector('[data-canvas-quick-run]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          runSingleRoomQuick(room.id);
+        });
+
         card.querySelector('[data-canvas-del-room]')?.addEventListener('click', (e) => {
           e.stopPropagation();
           const res = engine.removeRoomFromWorkflow(wf, room.id);
           if (res.ok) {
             saveWfState(res.workflow, { keepCamera: false });
-            showToast(`اتاق «${room.title}» حذف شد`);
+            showToast(t('toastRoomDeletedNamed', { name: room.title }));
           }
         });
 
@@ -1471,7 +2226,7 @@
             const res = engine.removeToolBotFromRoom(wf, rId, tId);
             if (res.ok) {
               saveWfState(res.workflow, { keepCamera: true });
-              showToast('ابزار از اتاق حذف شد');
+              showToast(t('toastToolDeleted'));
             }
           });
         });
@@ -1490,7 +2245,19 @@
       board.appendChild(col);
     });
 
+    applyCanvasZoom();
     drawGraphEdges();
+  }
+
+  function applyCanvasZoom() {
+    const board = $('graph-board');
+    if (board) {
+      board.style.transform = canvasZoom === 1 ? '' : `scale(${canvasZoom})`;
+    }
+    const resetBtn = $('btn-canvas-zoom-reset');
+    if (resetBtn) {
+      resetBtn.textContent = `${fmtNum(Math.round(canvasZoom * 100))}%`;
+    }
   }
 
   function drawGraphEdges() {
@@ -1502,54 +2269,74 @@
     if (!wf || !wf.edges.length) return;
 
     const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-    defs.innerHTML = `
-      <marker id="edge-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-        <path d="M0,1 L7,4 L0,7 Z" fill="#2dd4bf" opacity="0.92"></path>
-      </marker>
-    `;
+    const markerEntries = Object.values(engine.THEME_PALETTES)
+      .map(
+        (pal) => `
+      <marker id="edge-arrow-${pal.id}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,1 L7,4 L0,7 Z" fill="${pal.hex}" opacity="0.95"></path>
+      </marker>`,
+      )
+      .join('');
+    defs.innerHTML = markerEntries;
     svg.appendChild(defs);
 
     const bRect = board.getBoundingClientRect();
+    const scale = canvasZoom || 1;
     wf.edges.forEach((edge) => {
       const fromNode = board.querySelector(`[data-node-id="${edge.from}"]`);
       const toNode = board.querySelector(`[data-node-id="${edge.to}"]`);
       if (!fromNode || !toNode) return;
+      const fromRoom = wf.rooms.find((r) => r.id === edge.from);
+      const pal = engine.THEME_PALETTES[fromRoom?.theme] || engine.THEME_PALETTES.teal;
       const outPort = fromNode.querySelector('[data-port-out]') || fromNode;
       const inPort = toNode.querySelector('[data-port-in]') || toNode;
       const fr = outPort.getBoundingClientRect();
       const tr = inPort.getBoundingClientRect();
-      const x1 = fr.left - bRect.left + fr.width / 2;
-      const y1 = fr.top - bRect.top + fr.height / 2;
-      const x2 = tr.left - bRect.left + tr.width / 2;
-      const y2 = tr.top - bRect.top + tr.height / 2;
+      const x1 = (fr.left - bRect.left + fr.width / 2) / scale;
+      const y1 = (fr.top - bRect.top + fr.height / 2) / scale;
+      const x2 = (tr.left - bRect.left + tr.width / 2) / scale;
+      const y2 = (tr.top - bRect.top + tr.height / 2) / scale;
       const dx = Math.max(48, Math.abs(x1 - x2) * 0.48);
-      const d = `M ${x1} ${y1} C ${x1 - dx} ${y1}, ${x2 + dx} ${y2}, ${x2} ${y2}`;
+      const dirSign = x2 >= x1 ? 1 : -1;
+      const d = `M ${x1} ${y1} C ${x1 + dirSign * dx} ${y1}, ${x2 - dirSign * dx} ${y2}, ${x2} ${y2}`;
 
+      // Base structural bezier wire
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', d);
       path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', '#2dd4bf');
+      path.setAttribute('stroke', pal.hex);
       path.setAttribute('stroke-width', '2.2');
-      path.setAttribute('stroke-opacity', '0.84');
-      path.setAttribute('marker-end', 'url(#edge-arrow)');
+      path.setAttribute('stroke-opacity', '0.42');
+      path.setAttribute('marker-end', `url(#edge-arrow-${pal.id})`);
       svg.appendChild(path);
+
+      // Animated directional signal stream
+      const flow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      flow.setAttribute('d', d);
+      flow.setAttribute('fill', 'none');
+      flow.setAttribute('stroke', pal.hex);
+      flow.setAttribute('stroke-width', '2.4');
+      flow.setAttribute('stroke-opacity', '0.92');
+      flow.classList.add('graph-edge-flow');
+      flow.dataset.running = String(runState.running || runState.roomStatus.get(edge.from) === 'running');
+      svg.appendChild(flow);
 
       const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       hit.setAttribute('d', d);
       hit.setAttribute('fill', 'none');
-      hit.setAttribute('stroke', '#2dd4bf');
+      hit.setAttribute('stroke', pal.hex);
       hit.setAttribute('stroke-width', '14');
       hit.setAttribute('stroke-opacity', '0');
       hit.classList.add('graph-edge-hit');
       const titleEl = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-      titleEl.textContent = 'برای قطع این اتصال کلیک کنید';
+      titleEl.textContent = t('canvasEdgeCutTitle');
       hit.appendChild(titleEl);
       hit.addEventListener('click', (e) => {
         e.stopPropagation();
         const res = engine.removeEdge(wf, edge.from, edge.to);
         if (res.ok) {
           saveWfState(res.workflow, { keepCamera: true });
-          showToast('اتصال بین دو اتاق قطع شد');
+          showToast(t('toastEdgeCut'));
         }
       });
       svg.appendChild(hit);
@@ -1563,12 +2350,16 @@
     const msgsEl = $('chat-messages');
 
     if (!wf || !wf.rooms.length) {
-      listEl.innerHTML = `<div style="padding:14px;font-size:12.5px;color:var(--ink-muted);">هنوز اتاقی ساخته نشده است.</div>`;
-      $('chat-active-title').textContent = 'اتاقی انتخاب نشده است';
-      $('chat-active-role').textContent = 'ابتدا در طراح گرافیکی یک اتاق و ایجنت بسازید';
+      listEl.innerHTML = `<div style="padding:14px;font-size:12.5px;color:var(--ink-muted);">${esc(t('chatNoRooms'))}</div>`;
+      $('chat-active-title').textContent = t('chatNoSelection');
+      $('chat-active-role').textContent = t('chatNoSelectionSub');
       $('chat-tool-select').innerHTML = '';
       $('chat-doc-select').innerHTML = '';
-      msgsEl.innerHTML = `<div class="empty-state">برای شروع گفت‌وگو ابتدا یک اتاق کار و ابزار بسازید.<button type="button" id="btn-chat-go-canvas" class="btn-primary btn-sm">ساخت اتاق در طراح گرافیکی</button></div>`;
+      const crewEl = $('chat-crew-bar');
+      if (crewEl) crewEl.hidden = true;
+      const promptsEl = $('chat-quick-prompts');
+      if (promptsEl) promptsEl.hidden = true;
+      msgsEl.innerHTML = `<div class="empty-state">${esc(t('chatEmptyState'))}<button type="button" id="btn-chat-go-canvas" class="btn-primary btn-sm">${esc(t('chatGoCanvas'))}</button></div>`;
       $('btn-chat-go-canvas')?.addEventListener('click', () => setNav('canvas'));
       return;
     }
@@ -1608,29 +2399,80 @@
 
     if (!activeRoom) return;
     $('chat-active-title').textContent = activeRoom.title;
-    $('chat-active-role').innerHTML = `<span>${esc(activeRoom.role)}</span><span aria-hidden="true">·</span><span>${engine.faNum(activeRoom.tools.filter((t) => t.enabled).length)} ابزار فعال</span>`;
+    $('chat-active-role').innerHTML = `<span>${esc(activeRoom.role)}</span><span aria-hidden="true">·</span><span>${esc(t('activeToolsCount', { n: fmtNum(activeRoom.tools.filter((x) => x.enabled).length) }))}</span>`;
 
     const toolSel = $('chat-tool-select');
     const prevTool = toolSel.value;
+    const enabledTools = activeRoom.tools.filter((x) => x.enabled);
     toolSel.innerHTML =
-      `<option value="auto">انتخاب خودکار ایجنت و ابزار</option>` +
-      activeRoom.tools
-        .filter((t) => t.enabled)
-        .map((t) => `<option value="${esc(t.id)}">ابزار: ${esc(t.name)}</option>`)
+      `<option value="auto">${esc(t('chatAutoTool'))}</option>` +
+      enabledTools
+        .map((tool) => `<option value="${esc(tool.id)}">${esc(t('chatToolPrefix', { name: tool.name }))}</option>`)
         .join('');
-    if (prevTool && activeRoom.tools.some((t) => t.id === prevTool)) toolSel.value = prevTool;
+    if (prevTool && enabledTools.some((x) => x.id === prevTool)) toolSel.value = prevTool;
+
+    // Interactive Bot Crew Bar
+    const crewEl = $('chat-crew-bar');
+    if (crewEl) {
+      const pal = engine.THEME_PALETTES[activeRoom.theme] || engine.THEME_PALETTES.teal;
+      crewEl.hidden = !enabledTools.length;
+      if (enabledTools.length) {
+        const activeVal = toolSel.value || 'auto';
+        crewEl.innerHTML = `
+          <span class="chat-crew-label">${esc(t('chatCrewLabel'))}</span>
+          <button type="button" class="crew-chip" data-crew-tool="auto" aria-pressed="${activeVal === 'auto'}">${esc(t('chatCrewAll'))}</button>
+          ${enabledTools
+            .map(
+              (tool) => `
+            <button type="button" class="crew-chip" data-crew-tool="${esc(tool.id)}" aria-pressed="${activeVal === tool.id}">
+              ${renderBotAvatar(tool.accessory, pal.hex, 22)}
+              <span>${esc(tool.name)}</span>
+            </button>
+          `,
+            )
+            .join('')}
+        `;
+        crewEl.querySelectorAll('[data-crew-tool]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const chosen = btn.dataset.crewTool;
+            toolSel.value = toolSel.value === chosen && chosen !== 'auto' ? 'auto' : chosen;
+            crewEl.querySelectorAll('[data-crew-tool]').forEach((b) => {
+              b.setAttribute('aria-pressed', String(b.dataset.crewTool === toolSel.value));
+            });
+          });
+        });
+      }
+    }
+
+    // Contextual Theme-Tailored Quick Prompts
+    const promptsEl = $('chat-quick-prompts');
+    if (promptsEl && presets) {
+      const quickList = presets.getQuickChatPrompts(activeRoom, i18n.getLang());
+      promptsEl.hidden = !quickList.length;
+      promptsEl.innerHTML = quickList
+        .map((prompt) => `<button type="button" class="quick-prompt-btn" data-quick-prompt="${esc(prompt)}">${esc(prompt)}</button>`)
+        .join('');
+      promptsEl.querySelectorAll('[data-quick-prompt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = $('chat-input');
+          if (!input) return;
+          input.value = btn.dataset.quickPrompt;
+          $('chat-form')?.requestSubmit();
+        });
+      });
+    }
 
     const docs = getWorkspaceDocsList();
     const docSel = $('chat-doc-select');
     const prevDoc = docSel.value;
     docSel.innerHTML =
-      `<option value="">بدون سند پیوست</option>` +
-      docs.map((d) => `<option value="${esc(d.id)}">سند: ${esc(d.title)}</option>`).join('');
+      `<option value="">${esc(t('chatNoDoc'))}</option>` +
+      docs.map((d) => `<option value="${esc(d.id)}">${esc(t('chatDocPrefix', { title: d.title }))}</option>`).join('');
     if (prevDoc && docs.some((d) => d.id === prevDoc)) docSel.value = prevDoc;
 
     const msgs = platformState.chats[activeRoom.id] || [];
     if (!msgs.length) {
-      msgsEl.innerHTML = `<div class="empty-state">گفت‌وگو با «${esc(activeRoom.title)}» را آغاز کنید. می‌توانید یک ابزار مشخص و یک سند از پایگاه دانش پیوست کنید.</div>`;
+      msgsEl.innerHTML = `<div class="empty-state">${esc(t('chatStartPrompt', { title: activeRoom.title }))}</div>`;
     } else {
       msgsEl.innerHTML = msgs
         .map((m) => {
@@ -1639,8 +2481,8 @@
             <div class="chat-msg" data-role="${esc(m.role)}">
               <div class="meta-inline">
                 <strong style="color:var(--ink);">${esc(m.author)}</strong>
-                ${m.toolName ? `<span aria-hidden="true">·</span><span>ابزار: ${esc(m.toolName)}</span>` : ''}
-                ${doc ? `<span aria-hidden="true">·</span><span>سند پیوست: ${esc(doc.title)}</span>` : ''}
+                ${m.toolName ? `<span aria-hidden="true">·</span><span>${esc(t('chatToolPrefix', { name: m.toolName }))}</span>` : ''}
+                ${doc ? `<span aria-hidden="true">·</span><span>${esc(t('chatAttachedDoc', { title: doc.title }))}</span>` : ''}
                 <span aria-hidden="true">·</span>
                 <span class="tabular">${esc(m.time)}</span>
               </div>
@@ -1648,9 +2490,9 @@
               ${
                 m.role === 'assistant'
                   ? `<div class="chat-msg-actions">
-                      <button type="button" data-save-msg-doc="${esc(m.id)}">ذخیره در پایگاه دانش</button>
+                      <button type="button" data-save-msg-doc="${esc(m.id)}">${esc(t('chatSaveDoc'))}</button>
                       <span aria-hidden="true">·</span>
-                      <button type="button" data-copy-msg="${esc(m.id)}">کپی پاسخ</button>
+                      <button type="button" data-copy-msg="${esc(m.id)}">${esc(t('chatCopyReply'))}</button>
                     </div>`
                   : ''
               }
@@ -1664,14 +2506,14 @@
           const msg = msgs.find((x) => x.id === btn.dataset.saveMsgDoc);
           if (!msg) return;
           const res = store.addKnowledgeDoc(platformState, {
-            title: `خروجی ${activeRoom.title}.md`,
-            type: 'یادداشت پروژه',
+            title: t('chatSavedDocTitle', { title: activeRoom.title }),
+            type: t('docTypeNote'),
             content: msg.text,
             rooms: [activeRoom.id],
           });
           if (res.ok) {
             commitPlatformState(res.state);
-            showToast('پاسخ در پایگاه دانش ذخیره شد');
+            showToast(t('toastMsgSavedDoc'));
           }
         });
       });
@@ -1679,7 +2521,7 @@
       msgsEl.querySelectorAll('[data-copy-msg]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const msg = msgs.find((x) => x.id === btn.dataset.copyMsg);
-          if (msg) copyText(msg.text, 'پاسخ کپی شد');
+          if (msg) copyText(msg.text, t('toastCopied'));
         });
       });
       msgsEl.scrollTop = msgsEl.scrollHeight;
@@ -1706,7 +2548,7 @@
 
     const listEl = $('runs-list');
     if (!filtered.length) {
-      listEl.innerHTML = '<div class="empty-state">هنوز اجرایی در این فضا ثبت نشده است.</div>';
+      listEl.innerHTML = `<div class="empty-state">${esc(t('runsEmptyList'))}</div>`;
     } else {
       listEl.innerHTML = filtered
         .map(
@@ -1714,7 +2556,7 @@
         <button type="button" class="run-list-item" data-select-run="${esc(run.id)}" data-active="${run.id === activeRunId}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <strong style="font-size:13.5px;color:var(--ink);">${esc(run.brief)}</strong>
-            <span class="status-text" data-status="${esc(run.status)}">${RUN_STATUS_LABELS[run.status] || run.status}</span>
+            <span class="status-text" data-status="${esc(run.status)}">${esc(getRunStatusLabel(run.status))}</span>
           </div>
           <div class="meta-inline">
             <span>${esc(run.workflowName)}</span>
@@ -1738,7 +2580,7 @@
     const detailEl = $('run-detail');
     const activeRun = runs.find((r) => r.id === activeRunId);
     if (!activeRun) {
-      detailEl.innerHTML = '<div class="empty-state">پس از اجرای یک ورک‌فلو، گزارش خروجی‌ها و صف تأیید اینجا نمایش داده می‌شود.</div>';
+      detailEl.innerHTML = `<div class="empty-state">${esc(t('runsEmptyDetail'))}</div>`;
       return;
     }
 
@@ -1747,35 +2589,56 @@
         <div>
           <h1 class="page-title" style="font-size:19px;">${esc(activeRun.brief)}</h1>
           <div class="meta-inline" style="margin-top:4px;">
-            <span class="status-text" data-status="${esc(activeRun.status)}">${RUN_STATUS_LABELS[activeRun.status]}</span>
+            <span class="status-text" data-status="${esc(activeRun.status)}">${esc(getRunStatusLabel(activeRun.status))}</span>
             <span aria-hidden="true">·</span>
             <span>${esc(activeRun.workflowName)}</span>
             <span aria-hidden="true">·</span>
             <span class="tabular">${esc(activeRun.startedAt)} (${esc(activeRun.duration)})</span>
             <span aria-hidden="true">·</span>
-            <span>توسط ${esc(activeRun.triggeredBy)}</span>
+            <span>${esc(t('byUser', { name: activeRun.triggeredBy }))}</span>
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="btn-run-copy-md" class="btn-secondary btn-sm">کپی گزارش</button>
-          <button type="button" id="btn-run-download-md" class="btn-secondary btn-sm">دانلود فایل Markdown</button>
+          <button type="button" id="btn-run-copy-md" class="btn-secondary btn-sm">${esc(t('runsCopyReport'))}</button>
+          <button type="button" id="btn-run-download-md" class="btn-secondary btn-sm">${esc(t('runsDownloadMd'))}</button>
         </div>
       </div>
 
       <div class="review-box">
-        <div style="font-size:13.5px;font-weight:700;">وضعیت تأیید و بازبینی انسانی</div>
-        <textarea id="run-review-note" class="textarea" style="min-height:68px;" placeholder="یادداشت بازبینی یا دستورالعمل اصلاح برای تیم...">${esc(activeRun.reviewNote || '')}</textarea>
+        <div style="font-size:13.5px;font-weight:700;">${esc(t('runsReviewBoxTitle'))}</div>
+        <textarea id="run-review-note" class="textarea" style="min-height:68px;" placeholder="${esc(t('runsReviewPlaceholder'))}">${esc(activeRun.reviewNote || '')}</textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="btn-detail-approve" class="btn-primary btn-sm">تأیید و نهایی‌سازی</button>
-          <button type="button" id="btn-detail-revise" class="btn-secondary btn-sm">ارسال برای اصلاح</button>
+          <button type="button" id="btn-detail-approve" class="btn-primary btn-sm">${esc(t('ovApproveBtn'))}</button>
+          <button type="button" id="btn-detail-revise" class="btn-secondary btn-sm">${esc(t('runsSendRevision'))}</button>
         </div>
       </div>
 
+      ${
+        activeRun.roomOutputs.length
+          ? `
+        <div class="run-timeline" aria-label="${esc(t('runsTimelineTitle'))}">
+          ${activeRun.roomOutputs
+            .map((ro, idx) => {
+              const pal = engine.THEME_PALETTES[ro.theme] || engine.THEME_PALETTES.teal;
+              const arrowGlyph = i18n.getDir() === 'rtl' ? '←' : '→';
+              return `${idx > 0 ? `<span class="stage-arrow" aria-hidden="true">${arrowGlyph}</span>` : ''}
+                <button type="button" class="run-timeline-step" data-scroll-deliverable="${idx}">
+                  <span class="room-color-mark" style="background:${pal.hex};width:8px;height:8px;"></span>
+                  <span>${esc(ro.roomTitle)}</span>
+                  <span class="tabular" style="color:var(--ink-muted);font-weight:500;">(${fmtNum(ro.items.length)})</span>
+                </button>`;
+            })
+            .join('')}
+        </div>
+      `
+          : ''
+      }
+
       ${activeRun.roomOutputs
-        .map((ro) => {
+        .map((ro, idx) => {
           const pal = engine.THEME_PALETTES[ro.theme] || engine.THEME_PALETTES.teal;
           return `
-            <div class="deliverable-section">
+            <div class="deliverable-section" data-deliverable-idx="${idx}">
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="room-color-mark" style="background:${pal.hex}"></span>
                 <h2 class="section-title">${esc(ro.roomTitle)}</h2>
@@ -1793,12 +2656,19 @@
         .join('')}
     `;
 
+    detailEl.querySelectorAll('[data-scroll-deliverable]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = detailEl.querySelector(`[data-deliverable-idx="${btn.dataset.scrollDeliverable}"]`);
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
     $('btn-detail-approve')?.addEventListener('click', () => {
       const note = $('run-review-note')?.value || '';
       const res = store.updateRunStatus(platformState, activeRun.id, 'approved', note);
       if (res.ok) {
         commitPlatformState(res.state);
-        showToast('خروجی با موفقیت تأیید شد');
+        showToast(t('toastApproved'));
       }
     });
     $('btn-detail-revise')?.addEventListener('click', () => {
@@ -1806,11 +2676,11 @@
       const res = store.updateRunStatus(platformState, activeRun.id, 'needs_revision', note);
       if (res.ok) {
         commitPlatformState(res.state);
-        showToast('یادداشت اصلاح ثبت شد');
+        showToast(t('toastRevision'));
       }
     });
     $('btn-run-copy-md')?.addEventListener('click', () => {
-      copyText(store.formatRunMarkdown(activeRun), 'گزارش کامل کپی شد');
+      copyText(store.formatRunMarkdown(activeRun), t('toastReportCopied'));
     });
     $('btn-run-download-md')?.addEventListener('click', () => {
       const md = store.formatRunMarkdown(activeRun);
@@ -1821,7 +2691,7 @@
       a.download = `${activeRun.id}.md`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('فایل Markdown دانلود شد');
+      showToast(t('toastMdDownloaded'));
     });
   }
 
@@ -1847,10 +2717,10 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>عنوان سند</th>
-                  <th>نوع</th>
-                  <th>اتاق‌های متصل</th>
-                  <th>به‌روزرسانی</th>
+                  <th>${esc(t('thDocTitle'))}</th>
+                  <th>${esc(t('thDocType'))}</th>
+                  <th>${esc(t('thDocRooms'))}</th>
+                  <th>${esc(t('thDocUpdated'))}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1862,13 +2732,13 @@
                   <tr data-pick-doc="${esc(doc.id)}" style="${doc.id === selectedDocId ? 'background:var(--accent-soft);' : ''}">
                     <td class="td-strong">${esc(doc.title)}</td>
                     <td>${esc(doc.type)}</td>
-                    <td class="tabular">${engine.faNum(doc.rooms.length)} اتاق</td>
+                    <td class="tabular">${esc(t('roomCount', { n: fmtNum(doc.rooms.length) }))}</td>
                     <td class="tabular">${esc(doc.updatedAt)}</td>
                   </tr>
                 `,
                         )
                         .join('')
-                    : '<tr><td colspan="4" style="text-align:center;color:var(--ink-muted);padding:20px;">هنوز سندی در این فضا ثبت نشده است.</td></tr>'
+                    : `<tr><td colspan="4" style="text-align:center;color:var(--ink-muted);padding:20px;">${esc(t('libNoDocsRow'))}</td></tr>`
                 }
               </tbody>
             </table>
@@ -1889,11 +2759,11 @@
                     <span>${esc(activeDoc.author)}</span>
                   </div>
                 </div>
-                <button type="button" id="btn-del-active-doc" class="btn-ghost btn-sm" style="color:var(--danger);">حذف</button>
+                <button type="button" id="btn-del-active-doc" class="btn-ghost btn-sm" style="color:var(--danger);">${esc(t('inspectorDelete'))}</button>
               </div>
               <div class="tool-output-box" style="max-height:220px;overflow-y:auto;"><div class="pre-text">${esc(activeDoc.content)}</div></div>
               <div class="field">
-                <label>دسترسی اتاق‌های کار به این سند</label>
+                <label>${esc(t('libDocAccessLabel'))}</label>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
                   ${
                     rooms.length
@@ -1902,16 +2772,16 @@
                             const has = activeDoc.rooms.includes(room.id);
                             return `<div style="display:flex;align-items:center;justify-content:space-between;">
                               <span style="font-size:13px;">${esc(room.title)}</span>
-                              <button type="button" class="switch" role="switch" aria-checked="${has}" data-toggle-doc-room="${esc(room.id)}" aria-label="دسترسی ${esc(room.title)}"></button>
+                              <button type="button" class="switch" role="switch" aria-checked="${has}" data-toggle-doc-room="${esc(room.id)}" aria-label="${esc(room.title)}"></button>
                             </div>`;
                           })
                           .join('')
-                      : '<div style="font-size:12px;color:var(--ink-muted);">هنوز اتاقی در ورک‌فلو فعال نیست.</div>'
+                      : `<div style="font-size:12px;color:var(--ink-muted);">${esc(t('libNoRoomsAccess'))}</div>`
                   }
                 </div>
               </div>
             `
-                : '<div class="empty-state">سندی برای نمایش وجود ندارد. با «+ افزودن سند» اولین سند خود را اضافه کنید.</div>'
+                : `<div class="empty-state">${esc(t('libNoDocsDetail'))}</div>`
             }
           </div>
         </div>
@@ -1932,35 +2802,37 @@
       $('btn-del-active-doc')?.addEventListener('click', () => {
         if (!activeDoc) return;
         commitPlatformState(store.deleteKnowledgeDoc(platformState, activeDoc.id));
-        showToast('سند از پایگاه دانش حذف شد');
+        showToast(t('toastDocDeleted'));
       });
     } else {
-      const categories = ['همه', ...new Set(store.TOOL_CATALOG.map((t) => t.category))];
+      const lang = i18n.getLang();
+      const localizedCatalog = store.TOOL_CATALOG.map((item) => i18n.localizeToolCatalogItem(item, lang));
+      const categories = [ALL_CAT, ...new Set(localizedCatalog.map((item) => item.category))];
       const visibleTools =
-        toolCatalogCategory === 'همه'
-          ? store.TOOL_CATALOG
-          : store.TOOL_CATALOG.filter((t) => t.category === toolCatalogCategory);
+        toolCatalogCategory === ALL_CAT
+          ? localizedCatalog
+          : localizedCatalog.filter((item) => item.category === toolCatalogCategory);
 
       host.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
-          <div class="segmented" role="group" aria-label="دسته‌بندی ابزارها و ایجنت‌ها">
+          <div class="segmented" role="group" aria-label="Tool categories">
             ${categories
               .map(
                 (cat) =>
-                  `<button type="button" data-tool-cat="${esc(cat)}" aria-pressed="${cat === toolCatalogCategory}">${esc(cat)}</button>`,
+                  `<button type="button" data-tool-cat="${esc(cat)}" aria-pressed="${cat === toolCatalogCategory}">${esc(cat === ALL_CAT ? t('catAll') : cat)}</button>`,
               )
               .join('')}
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <label for="catalog-target-room" style="font-size:12.5px;color:var(--ink-muted);">نصب در اتاق:</label>
+            <label for="catalog-target-room" style="font-size:12.5px;color:var(--ink-muted);">${esc(t('libInstallInRoom'))}</label>
             <select id="catalog-target-room" class="select" style="width:auto;height:32px;padding:0 10px;">
               ${
                 rooms.length
                   ? rooms.map((r) => `<option value="${esc(r.id)}" ${r.id === selectedRoomId ? 'selected' : ''}>${esc(r.title)}</option>`).join('')
-                  : '<option value="">ابتدا اتاق بسازید</option>'
+                  : `<option value="">${esc(t('libCreateRoomFirstOpt'))}</option>`
               }
             </select>
-            <button type="button" id="btn-lib-create-bot" class="btn-secondary btn-sm">+ افزودن ایجنت و ابزار سفارشی</button>
+            <button type="button" id="btn-lib-create-bot" class="btn-secondary btn-sm">${esc(t('libAddCustomBot'))}</button>
           </div>
         </div>
         <div class="catalog-grid">
@@ -1969,11 +2841,17 @@
               const testRes = toolTestOutputs.get(tool.id);
               const catPalette = {
                 پژوهش: '#38bdf8',
+                Research: '#38bdf8',
                 تحلیل: '#818cf8',
+                Analytics: '#818cf8',
                 طراحی: '#fb923c',
+                Design: '#fb923c',
                 نگارش: '#2dd4bf',
+                Writing: '#2dd4bf',
                 برنامه‌ریزی: '#a78bfa',
+                Planning: '#a78bfa',
                 'کنترل کیفیت': '#34d399',
+                Quality: '#34d399',
               };
               const accentHex = catPalette[tool.category] || '#2dd4bf';
               return `
@@ -1992,8 +2870,8 @@
                       : ''
                   }
                   <div class="catalog-card-foot">
-                    <button type="button" class="btn-primary btn-sm" style="flex:1;" data-install-tool="${esc(tool.id)}" ${rooms.length ? '' : 'disabled'}>افزودن به اتاق</button>
-                    <button type="button" class="btn-secondary btn-sm" data-test-tool="${esc(tool.id)}">تست سریع</button>
+                    <button type="button" class="btn-primary btn-sm" style="flex:1;" data-install-tool="${esc(tool.id)}" ${rooms.length ? '' : 'disabled'}>${esc(t('libInstallBtn'))}</button>
+                    <button type="button" class="btn-secondary btn-sm" data-test-tool="${esc(tool.id)}">${esc(t('libQuickTestBtn'))}</button>
                   </div>
                 </div>
               `;
@@ -2004,7 +2882,7 @@
 
       $('btn-lib-create-bot')?.addEventListener('click', () => {
         if (!wf || !rooms.length) {
-          showToast('ابتدا در طراح گرافیکی یک اتاق کار بسازید');
+          showToast(t('toastCreateRoomFirst'));
           return;
         }
         openAddBotDialog($('catalog-target-room')?.value || rooms[0].id);
@@ -2018,32 +2896,32 @@
       });
       host.querySelectorAll('[data-test-tool]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const t = store.TOOL_CATALOG.find((x) => x.id === btn.dataset.testTool);
-          if (!t) return;
-          const out = engine.executeTool(t, wf?.brief || 'پروژه استودیو نوا', '');
-          toolTestOutputs.set(t.id, out);
+          const item = localizedCatalog.find((x) => x.id === btn.dataset.testTool);
+          if (!item) return;
+          const out = engine.executeTool(item, wf?.brief || t('brandName'), '', lang);
+          toolTestOutputs.set(item.id, out);
           renderLibrary();
         });
       });
       host.querySelectorAll('[data-install-tool]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (!wf || !wf.rooms.length) {
-            showToast('ابتدا یک اتاق کار بسازید');
+            showToast(t('toastCreateRoomFirst'));
             return;
           }
-          const t = store.TOOL_CATALOG.find((x) => x.id === btn.dataset.installTool);
+          const item = localizedCatalog.find((x) => x.id === btn.dataset.installTool);
           const roomId = $('catalog-target-room')?.value || wf.rooms[0]?.id;
-          if (!t || !roomId) return;
+          if (!item || !roomId) return;
           const res = engine.addToolBotToRoom(wf, roomId, {
-            name: t.name,
-            desc: t.desc,
-            kind: t.kind,
-            accessory: t.accessory,
+            name: item.name,
+            desc: item.desc,
+            kind: item.kind,
+            accessory: item.accessory,
           });
           if (res.ok) {
             saveWfState(res.workflow, { keepCamera: true });
-            const rTitle = wf.rooms.find((r) => r.id === roomId)?.title || 'اتاق';
-            showToast(`ابزار «${t.name}» به «${rTitle}» اضافه شد`);
+            const rTitle = wf.rooms.find((r) => r.id === roomId)?.title || '';
+            showToast(t('toastToolInstalled', { tool: item.name, room: rTitle }));
           } else {
             showToast(res.error);
           }
@@ -2060,7 +2938,7 @@
   async function runSingleToolBot(roomId, toolId) {
     const wf = getActiveWorkflow();
     const room = wf?.rooms.find((r) => r.id === roomId);
-    const tool = room?.tools.find((t) => t.id === toolId);
+    const tool = room?.tools.find((x) => x.id === toolId);
     if (!room || !tool || !tool.enabled) return;
 
     const key = `${roomId}:${toolId}`;
@@ -2070,48 +2948,48 @@
 
     await sleep(platformState.settings.simulationSpeed === 'fast' ? 240 : 520);
 
-    const out = engine.executeTool(tool, wf.brief || wf.name || 'پروژه استودیو نوا', '');
+    const out = engine.executeTool(tool, wf.brief || wf.name || t('brandName'), '', i18n.getLang());
     runState.outputs.set(key, out);
     runState.botStatus.set(key, 'done');
     campus?.setBotStatus(roomId, toolId, 'done');
     renderStudioUI();
-    showToast(`خروجی «${tool.name}» آماده شد`);
+    showToast(t('toastBotReady', { name: tool.name }));
   }
 
   function stopWorkflowRun() {
     runState.running = false;
     runState.runToken += 1;
     $('btn-run-workflow').dataset.running = 'false';
-    $('btn-run-label').textContent = 'اجرای ورک‌فلو';
+    $('btn-run-label').textContent = t('runWorkflow');
   }
 
   async function startWorkflowRun({ briefOverride } = {}) {
     if (isOnboarding()) {
-      showToast('ابتدا فضای کاری خودتان را بسازید');
+      showToast(t('toastBuildWsFirst'));
       return;
     }
 
     if (runState.running) {
       stopWorkflowRun();
-      showToast('اجرای ورک‌فلو متوقف شد');
+      showToast(t('toastRunStopped'));
       return;
     }
 
     let wf = getActiveWorkflow();
     if (!wf) {
       openAddWorkflowDialog();
-      showToast('ابتدا یک ورک‌فلو بسازید');
+      showToast(t('toastCreateWfFirst'));
       return;
     }
     if (!wf.rooms.length) {
       openAddRoomDialog();
-      showToast('ابتدا حداقل یک اتاق کار بسازید');
+      showToast(t('toastCreateRoomFirst'));
       return;
     }
-    const totalEnabled = wf.rooms.reduce((sum, r) => sum + r.tools.filter((t) => t.enabled).length, 0);
+    const totalEnabled = wf.rooms.reduce((sum, r) => sum + r.tools.filter((x) => x.enabled).length, 0);
     if (totalEnabled === 0) {
       openAddBotDialog(wf.rooms[0].id);
-      showToast('ابتدا حداقل یک ابزار یا ایجنت فعال به اتاق‌ها اضافه کنید');
+      showToast(t('toastAddToolFirst'));
       return;
     }
 
@@ -2138,7 +3016,7 @@
     };
 
     $('btn-run-workflow').dataset.running = 'true';
-    $('btn-run-label').textContent = 'توقف اجرا';
+    $('btn-run-label').textContent = t('stopRun');
 
     selectedRoomId = null;
     showRunDrawer = true;
@@ -2152,10 +3030,10 @@
     wf.rooms.forEach((r) => {
       runState.roomStatus.set(r.id, 'idle');
       campus?.setRoomStatus(r.id, 'idle');
-      r.tools.forEach((t) => {
-        const st = t.enabled ? 'idle' : 'disabled';
-        runState.botStatus.set(`${r.id}:${t.id}`, st);
-        campus?.setBotStatus(r.id, t.id, st);
+      r.tools.forEach((tool) => {
+        const st = tool.enabled ? 'idle' : 'disabled';
+        runState.botStatus.set(`${r.id}:${tool.id}`, st);
+        campus?.setBotStatus(r.id, tool.id, st);
       });
     });
     renderStudioUI();
@@ -2164,6 +3042,7 @@
     const waveGapMs = platformState.settings.simulationSpeed === 'fast' ? 260 : 620;
     const tStart = Date.now();
     const collectedRoomOutputs = [];
+    const lang = i18n.getLang();
 
     for (let wIdx = 0; wIdx < waves.length; wIdx++) {
       if (runState.runToken !== token) return;
@@ -2178,7 +3057,7 @@
           renderStudioUI();
           if (activeNav === 'canvas') renderCanvas();
 
-          const activeTools = room.tools.filter((t) => t.enabled);
+          const activeTools = room.tools.filter((x) => x.enabled);
           const roomItems = [];
           for (const tool of activeTools) {
             if (runState.runToken !== token) return;
@@ -2192,7 +3071,7 @@
             const upstreamText = collectedRoomOutputs
               .flatMap((ro) => ro.items.map((it) => it.text))
               .join('\n');
-            const out = engine.executeTool(tool, wf.brief || wf.name || 'پروژه نوا', upstreamText);
+            const out = engine.executeTool(tool, wf.brief || wf.name || t('brandName'), upstreamText, lang);
             runState.outputs.set(key, out);
             runState.botStatus.set(key, 'done');
             campus?.setBotStatus(rid, tool.id, 'done');
@@ -2225,25 +3104,21 @@
     if (runState.runToken !== token) return;
     runState.running = false;
     $('btn-run-workflow').dataset.running = 'false';
-    $('btn-run-label').textContent = 'اجرای ورک‌فلو';
+    $('btn-run-label').textContent = t('runWorkflow');
 
     const elapsedSec = Math.max(1, Math.round((Date.now() - tStart) / 1000));
     const nextPlatform = store.recordCompletedRun(platformState, {
       workflowId: wf.id,
       workflowName: wf.name,
-      brief: wf.brief || wf.name || 'اجرای ورک‌فلو',
-      duration: `${engine.faNum(elapsedSec)} ثانیه`,
+      brief: wf.brief || wf.name || t('runWorkflow'),
+      duration: t('secondsDuration', { n: fmtNum(elapsedSec) }),
       wavesCount: waves.length,
       roomOutputs: collectedRoomOutputs,
     });
     activeRunId = nextPlatform.runs[0]?.id || activeRunId;
     commitPlatformState(nextPlatform);
     renderStudioUI();
-    showToast(
-      platformState.settings.requireApprovalGate
-        ? 'اجرا تکمیل شد و برای تأیید به کارتابل ارسال شد'
-        : 'ورک‌فلو با موفقیت اجرا و ثبت شد',
-    );
+    showToast(platformState.settings.requireApprovalGate ? t('toastRunDoneApproval') : t('toastRunDone'));
   }
 
   // ===== Dialogs: Add Room, Graphical Bot Creator, Workspace, Workflow, Doc, Palette, Settings =====
@@ -2253,6 +3128,7 @@
       openAddWorkflowDialog();
       return;
     }
+    const lang = i18n.getLang();
     const dlg = $('add-room-dialog');
     $('add-room-error').textContent = '';
     $('new-room-title').value = '';
@@ -2260,15 +3136,18 @@
     $('new-room-empty-bots').checked = true;
 
     $('new-room-from').innerHTML =
-      `<option value="">نقطه شروع (بدون اتصال قبلی)</option>` +
-      wf.rooms.map((r) => `<option value="${esc(r.id)}">از ${esc(r.title)}</option>`).join('');
+      `<option value="">${esc(t('archNoUpstream'))}</option>` +
+      wf.rooms.map((r) => `<option value="${esc(r.id)}">${esc(t('fromRoom', { title: r.title }))}</option>`).join('');
     if (wf.rooms.length) $('new-room-from').value = wf.rooms[wf.rooms.length - 1].id;
 
     const usedSlots = new Set(wf.rooms.map((r) => r.slot));
-    const freeSlots = BAY_LABELS.map((label, idx) => ({ label, idx })).filter((s) => !usedSlots.has(s.idx));
+    const freeSlots = i18n
+      .getBayLabels(lang)
+      .map((label, idx) => ({ label, idx }))
+      .filter((s) => !usedSlots.has(s.idx));
     const slotSel = $('new-room-slot');
     slotSel.innerHTML =
-      `<option value="">انتخاب خودکار جایگاه</option>` +
+      `<option value="">${esc(t('dlgRoomSlotAuto'))}</option>` +
       freeSlots.map((s) => `<option value="${s.idx}">${esc(s.label)}</option>`).join('');
     if (Number.isInteger(preferredSlot) && !usedSlots.has(preferredSlot)) {
       slotSel.value = String(preferredSlot);
@@ -2283,7 +3162,7 @@
         (p) => `
       <button type="button" class="theme-swatch-btn" data-room-theme="${esc(p.id)}" aria-pressed="${p.id === currentTheme}">
         <span class="theme-swatch-dot" style="background:${p.hex}"></span>
-        <span>${esc(p.label.split(' ')[0])}</span>
+        <span>${esc(i18n.getThemeLabel(p.id, lang))}</span>
       </button>
     `,
       )
@@ -2298,18 +3177,21 @@
       });
     });
 
-    $('room-templates').innerHTML = engine.ROOM_TEMPLATES.map(
-      (tpl) => `
-      <button type="button" class="btn-secondary btn-sm" style="height:auto;padding:9px 10px;flex-direction:column;align-items:flex-start;text-align:right;" data-tpl-id="${esc(tpl.templateId)}">
+    const localizedTemplates = engine.ROOM_TEMPLATES.map((tpl) => i18n.localizeRoomTemplate(tpl, lang));
+    $('room-templates').innerHTML = localizedTemplates
+      .map(
+        (tpl) => `
+      <button type="button" class="btn-secondary btn-sm" style="height:auto;padding:9px 10px;flex-direction:column;align-items:flex-start;text-align:start;" data-tpl-id="${esc(tpl.templateId)}">
         <span>${esc(tpl.title)}</span>
-        <span style="font-size:11px;font-weight:400;color:var(--ink-muted);">${engine.faNum(tpl.tools.length)} ابزار متصل</span>
+        <span style="font-size:11px;font-weight:400;color:var(--ink-muted);">${esc(t('connectedToolsCount', { n: fmtNum(tpl.tools.length) }))}</span>
       </button>
     `,
-    ).join('');
+      )
+      .join('');
 
     $('room-templates').querySelectorAll('[data-tpl-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const tpl = engine.ROOM_TEMPLATES.find((t) => t.templateId === btn.dataset.tplId);
+        const tpl = localizedTemplates.find((x) => x.templateId === btn.dataset.tplId);
         if (!tpl) return;
         const fromId = $('new-room-from').value || null;
         const rawSlot = $('new-room-slot').value;
@@ -2329,7 +3211,7 @@
         dlg.close();
         selectedRoomId = res.roomId;
         saveWfState(res.workflow, { keepCamera: false });
-        showToast(`اتاق «${tpl.title}» ساخته شد`);
+        showToast(t('toastRoomCreated', { name: tpl.title }));
       });
     });
 
@@ -2343,19 +3225,19 @@
     const room = wf?.rooms.find((r) => r.id === roomId) || wf?.rooms[0];
     const pal = engine.THEME_PALETTES[room?.theme] || engine.THEME_PALETTES.teal;
     $('bot-preview-avatar').innerHTML = renderBotAvatar(botDraftAcc, pal.hex, 58);
-    $('bot-preview-name').textContent = $('bot-name-input').value.trim() || 'ایجنت و ابزار جدید';
-    $('bot-preview-desc').textContent =
-      $('bot-desc-input').value.trim() || 'این ایجنت وظیفه مشخص‌شده را با ابزار متصل اجرا می‌کند';
+    $('bot-preview-name').textContent = $('bot-name-input').value.trim() || t('dlgBotDefaultName');
+    $('bot-preview-desc').textContent = $('bot-desc-input').value.trim() || t('dlgBotDefaultDesc');
   }
 
   function openAddBotDialog(preferredRoomId = null) {
     const wf = getActiveWorkflow();
     if (!wf || !wf.rooms.length) {
       openAddRoomDialog();
-      showToast('ابتدا یک اتاق کار بسازید تا ایجنت و ابزار را درون آن قرار دهید');
+      showToast(t('toastCreateRoomFirst'));
       return;
     }
 
+    const lang = i18n.getLang();
     const dlg = $('add-bot-dialog');
     $('add-bot-error').textContent = '';
     $('bot-name-input').value = '';
@@ -2363,13 +3245,16 @@
 
     const roomSel = $('bot-target-room');
     roomSel.innerHTML = wf.rooms
-      .map((r) => `<option value="${esc(r.id)}" ${r.tools.length >= 4 ? 'disabled' : ''}>${esc(r.title)} (${engine.faNum(r.tools.length)} از ۴)</option>`)
+      .map(
+        (r) =>
+          `<option value="${esc(r.id)}" ${r.tools.length >= 4 ? 'disabled' : ''}>${esc(r.title)} (${esc(t('outOfFour', { n: fmtNum(r.tools.length) }))})</option>`,
+      )
       .join('');
     const validTarget =
       wf.rooms.find((r) => r.id === preferredRoomId && r.tools.length < 4) ||
       wf.rooms.find((r) => r.tools.length < 4);
     if (!validTarget) {
-      showToast('ظرفیت همه اتاق‌ها تکمیل است (حداکثر ۴ ابزار در هر اتاق)');
+      showToast(t('toastRoomsFull'));
       return;
     }
     roomSel.value = validTarget.id;
@@ -2385,7 +3270,7 @@
         (acc) => `
         <button type="button" class="acc-option-btn" data-acc="${esc(acc)}" aria-pressed="${acc === botDraftAcc}">
           ${renderBotAvatar(acc, pal.hex, 34)}
-          <span>${esc(ACCESSORY_LABELS[acc] || acc)}</span>
+          <span>${esc(i18n.getAccessoryLabel(acc, lang))}</span>
         </button>
       `,
       ).join('');
@@ -2401,9 +3286,12 @@
     };
 
     const kindGrid = $('bot-kind-picker');
-    kindGrid.innerHTML = BOT_KIND_OPTIONS.map(
-      (k) => `<button type="button" class="kind-option-btn" data-kind="${esc(k.id)}" aria-pressed="${k.id === botDraftKind}">${esc(k.label)}</button>`,
-    ).join('');
+    kindGrid.innerHTML = i18n
+      .getBotKindOptions(lang)
+      .map(
+        (k) => `<button type="button" class="kind-option-btn" data-kind="${esc(k.id)}" aria-pressed="${k.id === botDraftKind}">${esc(k.label)}</button>`,
+      )
+      .join('');
     kindGrid.querySelectorAll('[data-kind]').forEach((btn) => {
       btn.addEventListener('click', () => {
         botDraftKind = btn.dataset.kind;
@@ -2439,13 +3327,14 @@
     $('wf-name-input').focus();
   }
 
-  function loadSampleProject() {
-    const sampleWsId = store.WORKSPACES[0].id;
-    const defaults = engine.createDefaultWorkflows().map((w) => ({ ...w, workspaceId: sampleWsId }));
+  function loadSampleProject({ silent = false } = {}) {
+    const lang = i18n.getLang();
+    const samplePlatform = store.createDefaultPlatformState(lang);
+    const sampleWsId = samplePlatform.workspaces[0].id;
+    const defaults = engine.createDefaultWorkflows(lang).map((w) => ({ ...w, workspaceId: sampleWsId }));
     wfState = { workflows: defaults, activeWorkflowId: defaults[0].id };
     engine.saveState(wfState);
 
-    const samplePlatform = store.createDefaultPlatformState();
     samplePlatform.runs = samplePlatform.runs.map((r) => ({ ...r, workspaceId: sampleWsId }));
     samplePlatform.knowledgeDocs = samplePlatform.knowledgeDocs.map((d) => ({ ...d, workspaceId: sampleWsId }));
     samplePlatform.activeNav = 'canvas';
@@ -2462,7 +3351,7 @@
       rebuildStudioLabels();
     }
     setNav('canvas');
-    showToast('پروژه نمونه با موفقیت بارگذاری شد');
+    if (!silent) showToast(t('toastSampleLoaded'));
   }
 
   function resetAllToEmpty() {
@@ -2478,13 +3367,14 @@
     activeRunId = null;
     selectedDocId = null;
     activeChatRoomId = null;
+    onboardingArchitectOpen = false;
     if (campus) {
       campus.setSelectedRoom(null);
       campus.setWorkflow(null, { keepCamera: false });
       rebuildStudioLabels();
     }
     setNav('canvas');
-    showToast('تمام داده‌ها پاک شد — آماده ساخت از صفر');
+    showToast(t('toastClearedAll'));
   }
 
   function openPaletteDialog() {
@@ -2501,14 +3391,14 @@
     const docs = getWorkspaceDocsList();
     const query = q.trim().toLowerCase();
     const items = [
-      ...Object.entries(SECTION_LABELS).map(([key, label]) => ({
-        title: label,
-        meta: 'بخش پلتفرم',
+      ...Object.keys(SECTION_I18N_KEYS).map((key) => ({
+        title: getSectionLabel(key),
+        meta: t('palSectionMeta'),
         action: () => setNav(key),
       })),
       ...(wf?.rooms || []).map((r) => ({
         title: r.title,
-        meta: 'اتاق کار سه‌بعدی',
+        meta: t('palRoomMeta'),
         action: () => {
           selectedRoomId = r.id;
           showRunDrawer = false;
@@ -2518,7 +3408,7 @@
       })),
       ...wsWorkflows.map((w) => ({
         title: w.name,
-        meta: 'ورک‌فلو',
+        meta: t('palWfMeta'),
         action: () => {
           switchWorkflow(w.id);
           setNav('canvas');
@@ -2526,14 +3416,14 @@
       })),
       ...docs.map((d) => ({
         title: d.title,
-        meta: 'سند پایگاه دانش',
+        meta: t('palDocMeta'),
         action: () => {
           selectedDocId = d.id;
           libraryTab = 'docs';
           setNav('library');
         },
       })),
-    ].filter((it) => !query || it.title.toLowerCase().includes(query) || it.meta.includes(query));
+    ].filter((it) => !query || it.title.toLowerCase().includes(query) || it.meta.toLowerCase().includes(query));
 
     const list = $('palette-list');
     list.innerHTML = items.length
@@ -2547,7 +3437,7 @@
       `,
           )
           .join('')
-      : '<div class="empty-state">موردی یافت نشد.</div>';
+      : `<div class="empty-state">${esc(t('palEmpty'))}</div>`;
     list.querySelectorAll('[data-pal-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         $('palette-dialog').close();
@@ -2561,6 +3451,7 @@
     $('set-org-name').value = s.orgName || '';
     $('set-user-name').value = s.userName || '';
     $('set-user-role').value = s.userRole || '';
+    $('set-lang').value = i18n.getLang();
     $('set-sim-speed').value = s.simulationSpeed || 'normal';
     $('set-approval-gate').setAttribute('aria-checked', String(Boolean(s.requireApprovalGate)));
     $('settings-dialog').showModal();
@@ -2578,14 +3469,18 @@
   }
 
   function renderAll() {
+    syncLanguageControls();
     renderSidebar();
     renderBreadcrumbs();
     if (isOnboarding()) {
       document.querySelectorAll('.view-panel').forEach((panel) => {
-        panel.dataset.active = String(panel.id === 'view-onboarding');
+        const targetId = onboardingArchitectOpen ? 'view-architect' : 'view-onboarding';
+        panel.dataset.active = String(panel.id === targetId);
       });
+      if (onboardingArchitectOpen) renderArchitect();
       return;
     }
+    if (activeNav === 'architect') renderArchitect();
     if (activeNav === 'overview') renderOverview();
     if (activeNav === 'studio3d') renderStudioUI();
     if (activeNav === 'canvas') renderCanvas();
@@ -2595,20 +3490,25 @@
   }
 
   // ===== Event Wiring =====
-  // Onboarding Form
+  // Language Switcher
+  document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => switchLanguage(btn.dataset.langBtn));
+  });
+
+  // Onboarding Form & Architect CTAs
   $('onboarding-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const wsName = $('onboard-ws-name').value.trim();
     const wfName = $('onboard-wf-name').value.trim();
     const userName = $('onboard-user-name').value.trim();
     if (!wsName || !wfName) {
-      $('onboarding-error').textContent = 'لطفاً نام فضای کاری و نام اولین ورک‌فلو را بنویسید.';
+      $('onboarding-error').textContent = t('onboardErrRequired');
       return;
     }
     const wsRes = store.createWorkspace(platformState, {
       name: wsName,
-      ownerName: userName || 'سازنده فضا',
-      ownerRole: 'طراح ورک‌فلو',
+      ownerName: userName || t('workspaceCreator'),
+      ownerRole: t('workflowDesigner'),
     });
     if (!wsRes.ok) {
       $('onboarding-error').textContent = wsRes.error;
@@ -2629,16 +3529,69 @@
     $('onboarding-form').reset();
     $('onboarding-error').textContent = '';
     setNav('canvas');
-    showToast(`فضای کاری «${wsName}» ساخته شد — حالا اولین اتاق را بسازید`);
+    showToast(t('toastWsCreatedOnboard', { name: wsName }));
   });
 
   $('btn-onboard-load-sample')?.addEventListener('click', () => loadSampleProject());
+  $('btn-onboard-architect')?.addEventListener('click', () => {
+    setNav('architect');
+    $('architect-input')?.focus();
+  });
+  $('btn-overview-architect')?.addEventListener('click', () => {
+    setNav('architect');
+    $('architect-input')?.focus();
+  });
+  $('btn-canvas-architect')?.addEventListener('click', () => {
+    setNav('architect');
+    $('architect-input')?.focus();
+  });
+  $('btn-studio-architect')?.addEventListener('click', () => {
+    setNav('architect');
+    $('architect-input')?.focus();
+  });
 
+  // Architect ("Tell Me to Build") Form & Controls
+  $('architect-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendArchitectPrompt($('architect-input')?.value || '');
+  });
+  $('architect-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendArchitectPrompt($('architect-input')?.value || '');
+    }
+  });
+  $('btn-architect-reset')?.addEventListener('click', () => {
+    architectState = {
+      messages: [],
+      loading: false,
+      error: '',
+      lastPrompt: '',
+      appliedProposals: new Map(),
+    };
+    renderArchitect();
+    $('architect-input')?.focus();
+  });
+  $('btn-architect-retry')?.addEventListener('click', () => {
+    if (architectState.lastPrompt) {
+      sendArchitectPrompt(architectState.lastPrompt, { isRetry: true });
+    }
+  });
+
+  // Navigation
   document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.dataset.nav === 'architect') {
+        setNav('architect');
+        return;
+      }
       if (isOnboarding()) {
-        showToast('ابتدا فضای کاری خودتان را بسازید');
-        $('onboard-ws-name')?.focus();
+        if (onboardingArchitectOpen) {
+          setNav('onboarding');
+        } else {
+          showToast(t('toastBuildWsFirst'));
+          $('onboard-ws-name')?.focus();
+        }
         return;
       }
       setNav(btn.dataset.nav);
@@ -2696,12 +3649,70 @@
   $('btn-canvas-to-3d').addEventListener('click', () => setNav('studio3d'));
   $('btn-fit-camera').addEventListener('click', () => {
     selectedRoomId = null;
+    studioCamPreset = 'overview';
     campus?.setSelectedRoom(null);
-    campus?.focusOverview(false);
+    campus?.setCameraPreset?.('overview', false);
     renderStudioUI();
   });
   $('btn-zoom-in').addEventListener('click', () => campus?.zoomBy(1.22));
   $('btn-zoom-out').addEventListener('click', () => campus?.zoomBy(0.82));
+
+  // Creative 3D Studio Bottom Dock Controls
+  document.querySelectorAll('[data-atmosphere-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      studioAtmosphere = btn.dataset.atmosphereBtn;
+      campus?.setAtmosphere?.(studioAtmosphere);
+      syncStudioDockUI();
+    });
+  });
+  document.querySelectorAll('[data-cam-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      studioCamPreset = btn.dataset.camPreset;
+      selectedRoomId = null;
+      campus?.setSelectedRoom(null);
+      campus?.setCameraPreset?.(studioCamPreset, false);
+      renderStudioUI();
+    });
+  });
+  $('btn-studio-orbit')?.addEventListener('click', () => {
+    studioAutoOrbit = !studioAutoOrbit;
+    campus?.setAutoOrbit?.(studioAutoOrbit);
+    syncStudioDockUI();
+  });
+  $('btn-studio-sound')?.addEventListener('click', () => {
+    studioSoundOn = !studioSoundOn;
+    campus?.setSoundEnabled?.(studioSoundOn);
+    syncStudioDockUI();
+    showToast(studioSoundOn ? t('toastSoundEnabled') : t('toastSoundMuted'));
+  });
+  $('btn-studio-zen')?.addEventListener('click', () => {
+    studioZenMode = false;
+    syncStudioDockUI();
+  });
+  $('btn-studio-zen-hide')?.addEventListener('click', () => {
+    studioZenMode = true;
+    syncStudioDockUI();
+  });
+
+  // 2D Canvas Zoom Controls
+  document.querySelectorAll('[data-canvas-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.canvasZoom;
+      if (action === 'in') canvasZoom = Math.min(1.25, +(canvasZoom + 0.1).toFixed(2));
+      else if (action === 'out') canvasZoom = Math.max(0.75, +(canvasZoom - 0.1).toFixed(2));
+      else canvasZoom = 1;
+      applyCanvasZoom();
+      window.requestAnimationFrame(() => drawGraphEdges());
+    });
+  });
+
+  // Keep Chat Crew Bar synced when dropdown changes
+  $('chat-tool-select')?.addEventListener('change', (e) => {
+    const val = e.target.value;
+    document.querySelectorAll('#chat-crew-bar [data-crew-tool]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.crewTool === val));
+    });
+  });
 
   $('btn-close-inspector').addEventListener('click', () => {
     selectedRoomId = null;
@@ -2732,7 +3743,7 @@
   $('btn-open-run-archive').addEventListener('click', () => setNav('runs'));
   $('btn-copy-all').addEventListener('click', () => {
     const latest = getWorkspaceRunsList()[0];
-    if (latest) copyText(store.formatRunMarkdown(latest), 'خروجی کامل کپی شد');
+    if (latest) copyText(store.formatRunMarkdown(latest), t('toastReportCopied'));
   });
 
   // Chat controls
@@ -2757,15 +3768,15 @@
     commitPlatformState(
       store.appendChatMessage(platformState, room.id, {
         role: 'user',
-        author: platformState.settings.userName || 'سازنده فضا',
+        author: platformState.settings.userName || t('workspaceCreator'),
         text,
         attachedDocId: docId,
       }),
     );
 
-    const enabledTools = room.tools.filter((t) => t.enabled);
+    const enabledTools = room.tools.filter((x) => x.enabled);
     const chosenTool =
-      enabledTools.find((t) => t.id === toolChoice) ||
+      enabledTools.find((x) => x.id === toolChoice) ||
       enabledTools[Math.floor(Math.random() * Math.max(1, enabledTools.length))] ||
       room.tools[0] || { id: 'custom', name: room.title, kind: 'custom' };
     const docs = getWorkspaceDocsList();
@@ -2773,9 +3784,9 @@
 
     await sleep(platformState.settings.simulationSpeed === 'fast' ? 180 : 420);
 
-    const briefForTool = attachedDoc ? `${text} (با استناد به ${attachedDoc.title})` : text;
-    const out = engine.executeTool(chosenTool, briefForTool, attachedDoc ? attachedDoc.content : '');
-    const replyText = attachedDoc ? `بر اساس سند «${attachedDoc.title}»:\n${out.text}` : out.text;
+    const briefForTool = attachedDoc ? `${text} (${attachedDoc.title})` : text;
+    const out = engine.executeTool(chosenTool, briefForTool, attachedDoc ? attachedDoc.content : '', i18n.getLang());
+    const replyText = attachedDoc ? `${t('chatBasedOnDoc', { title: attachedDoc.title })}\n${out.text}` : out.text;
 
     commitPlatformState(
       store.appendChatMessage(platformState, room.id, {
@@ -2820,9 +3831,11 @@
   $('add-doc-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const wf = getActiveWorkflow();
+    const rawType = $('doc-type-input').value;
+    const typeLabel = DOC_TYPE_I18N_KEYS[rawType] ? t(DOC_TYPE_I18N_KEYS[rawType]) : rawType;
     const res = store.addKnowledgeDoc(platformState, {
       title: $('doc-title-input').value,
-      type: $('doc-type-input').value,
+      type: typeLabel,
       content: $('doc-content-input').value,
       rooms: (wf?.rooms || []).slice(0, 2).map((r) => r.id),
     });
@@ -2831,7 +3844,7 @@
       libraryTab = 'docs';
       $('add-doc-dialog').close();
       commitPlatformState(res.state);
-      showToast('سند جدید به پایگاه دانش اضافه شد');
+      showToast(t('toastDocAdded'));
     } else {
       showToast(res.error);
     }
@@ -2845,7 +3858,7 @@
     const wf = getActiveWorkflow();
     if (!wf) return;
     const title = $('new-room-title').value.trim();
-    const role = $('new-room-role').value.trim() || 'ایجنت تخصصی ورک‌فلو';
+    const role = $('new-room-role').value.trim() || t('workflowDesigner');
     const theme = $('new-room-theme').value || 'teal';
     const fromId = $('new-room-from').value || null;
     const rawSlot = $('new-room-slot').value;
@@ -2853,7 +3866,7 @@
     const startEmpty = $('new-room-empty-bots').checked;
 
     if (!title) {
-      $('add-room-error').textContent = 'نام اتاق کار را وارد کنید.';
+      $('add-room-error').textContent = t('dlgRoomName');
       return;
     }
     const res = engine.addRoomToWorkflow(wf, {
@@ -2872,7 +3885,7 @@
     $('add-room-dialog').close();
     selectedRoomId = res.roomId;
     saveWfState(res.workflow, { keepCamera: false });
-    showToast(`اتاق «${title}» ساخته شد`);
+    showToast(t('toastRoomCreated', { name: title }));
   });
 
   // Add Bot Dialog handlers
@@ -2888,12 +3901,12 @@
     const name = $('bot-name-input').value.trim();
     const desc = $('bot-desc-input').value.trim();
     if (!name) {
-      $('add-bot-error').textContent = 'لطفاً نام ایجنت یا ابزار را وارد کنید.';
+      $('add-bot-error').textContent = t('dlgBotName');
       return;
     }
     const res = engine.addToolBotToRoom(wf, roomId, {
       name,
-      desc: desc || 'پردازش تخصصی وظیفه در این اتاق کار',
+      desc: desc || t('dlgBotDefaultDesc'),
       kind: botDraftKind,
       accessory: botDraftAcc,
     });
@@ -2904,7 +3917,7 @@
     $('add-bot-dialog').close();
     selectedRoomId = roomId;
     saveWfState(res.workflow, { keepCamera: true });
-    showToast(`ایجنت «${name}» به اتاق اضافه شد`);
+    showToast(t('toastBotAdded', { name }));
   });
 
   // Add Workspace Dialog handlers
@@ -2917,7 +3930,7 @@
     const ownerName = $('ws-owner-input').value.trim();
     const ownerRole = $('ws-role-input').value.trim();
     if (!wsName) {
-      $('add-ws-error').textContent = 'نام فضای کاری را وارد کنید.';
+      $('add-ws-error').textContent = t('dlgWsName');
       return;
     }
     const wsRes = store.createWorkspace(platformState, { name: wsName, ownerName, ownerRole });
@@ -2953,7 +3966,7 @@
       rebuildStudioLabels();
     }
     setNav('canvas');
-    showToast(`فضای کاری «${wsName}» ساخته شد`);
+    showToast(t('toastWsCreated', { name: wsName }));
   });
 
   // Add Workflow Dialog handlers
@@ -2966,7 +3979,7 @@
     const wfName = $('wf-name-input').value.trim();
     const wfBrief = $('wf-brief-input').value.trim();
     if (!wfName) {
-      $('add-wf-error').textContent = 'نام ورک‌فلو را وارد کنید.';
+      $('add-wf-error').textContent = t('dlgWfName');
       return;
     }
     const res = engine.createWorkflow(wfState, {
@@ -2991,7 +4004,7 @@
       rebuildStudioLabels();
     }
     renderAll();
-    showToast(`ورک‌فلو «${wfName}» ساخته شد`);
+    showToast(t('toastWfCreated', { name: wfName }));
   });
 
   // Command Palette
@@ -3015,6 +4028,7 @@
     const nextOrg = $('set-org-name').value.trim();
     const nextUser = $('set-user-name').value.trim();
     const nextRole = $('set-user-role').value.trim();
+    const chosenLang = $('set-lang').value;
     const nextSettings = {
       ...platformState.settings,
       orgName: nextOrg || platformState.settings.orgName,
@@ -3034,8 +4048,10 @@
         : w,
     );
     $('settings-dialog').close();
-    commitPlatformState({ ...platformState, workspaces: nextWorkspaces, settings: nextSettings });
-    showToast('تنظیمات فضای کاری ذخیره شد');
+    platformState = { ...platformState, workspaces: nextWorkspaces, settings: nextSettings };
+    store.savePlatformState(platformState);
+    switchLanguage(chosenLang, { silent: true });
+    showToast(t('toastSettingsSaved'));
   });
   $('btn-clear-all-empty')?.addEventListener('click', () => {
     $('settings-dialog').close();
@@ -3051,6 +4067,16 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       openPaletteDialog();
+    } else if (
+      e.key.toLowerCase() === 'h' &&
+      activeNav === 'studio3d' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')
+    ) {
+      studioZenMode = !studioZenMode;
+      syncStudioDockUI();
     } else if (e.key === 'Escape') {
       if (connectMode) {
         toggleConnectMode(false);
@@ -3065,7 +4091,13 @@
     if (activeNav === 'canvas') drawGraphEdges();
   });
 
-  // Boot cleanly: Onboarding when empty, otherwise active view
-  renderSidebar();
-  setNav(activeNav);
+  // Optional ?autostart=1 query param for instant sample launch
+  syncLanguageControls();
+  const params = new URLSearchParams(window.location.search);
+  if (isOnboarding() && params.get('autostart') === '1') {
+    loadSampleProject({ silent: true });
+  } else {
+    renderSidebar();
+    setNav(activeNav);
+  }
 })();

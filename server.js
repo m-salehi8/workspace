@@ -1,9 +1,15 @@
 const express = require('express');
 const path = require('node:path');
+const { runArchitectTurn } = require('./architect-server.js');
 
 const BLOCKED_TOP_LEVEL = new Set([
   'server.js',
   'server.test.mjs',
+  'architect-server.js',
+  'architect-engine.test.mjs',
+  'i18n.test.mjs',
+  'platform-store.test.mjs',
+  'workflow-engine.test.mjs',
   'package.json',
   'package-lock.json',
   'metadata.json',
@@ -30,9 +36,31 @@ function isBlockedPath(urlPath) {
   return false;
 }
 
-function createApp() {
+function createApp({ architectRunner } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  app.use(express.json({ limit: '1mb' }));
+
+  app.post('/api/architect', async (req, res) => {
+    try {
+      const { messages, lang, context } = req.body || {};
+      const runner = architectRunner || runArchitectTurn;
+      const result = await runner({ messages, lang, context });
+      return res.json({ ok: true, ...result });
+    } catch (err) {
+      const status = Number(err?.statusCode || err?.status) || 500;
+      const safeStatus = status >= 400 && status < 600 ? status : 500;
+      const message =
+        err?.code === 'MISSING_API_KEY'
+          ? 'Gemini API key is not configured in Settings > Secrets.'
+          : err?.message || 'Architect request failed.';
+      return res.status(safeStatus).json({
+        ok: false,
+        code: err?.code || 'ARCHITECT_ERROR',
+        error: message,
+      });
+    }
+  });
 
   app.use((req, res, next) => {
     if (isBlockedPath(req.path)) {

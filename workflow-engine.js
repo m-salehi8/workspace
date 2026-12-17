@@ -175,7 +175,244 @@
     },
   ];
 
-  function createDefaultWorkflows() {
+  function createDefaultWorkflows(lang = 'fa') {
+    if (lang === 'en') {
+      return [
+        {
+          id: 'wf-launch',
+          name: 'Product Launch Campaign',
+          subtitle: '4 connected teams running parallel data & design tracks',
+          brief: 'Nova Smart Travel App — v2.4',
+          rooms: [
+            {
+              id: 'room-research',
+              title: 'Product Research Team',
+              role: 'User interviews, Dovetail & competitor radar',
+              theme: 'sky',
+              slot: 0,
+              tools: [
+                {
+                  id: 'research.interview',
+                  name: 'Dovetail Analyst',
+                  desc: 'Design user interview guides and extract core pain points',
+                  kind: 'research.interview',
+                  accessory: 'glasses',
+                  enabled: true,
+                },
+                {
+                  id: 'research.source',
+                  name: 'Perplexity Search',
+                  desc: 'Verify live web sources and separate evidence from assumptions',
+                  kind: 'research.source',
+                  accessory: 'radar',
+                  enabled: true,
+                },
+                {
+                  id: 'research.market',
+                  name: 'Similarweb Radar',
+                  desc: 'Track competitor traffic and uncover market differentiation gaps',
+                  kind: 'research.market',
+                  accessory: 'star',
+                  enabled: true,
+                },
+              ],
+            },
+            {
+              id: 'room-analysis',
+              title: 'Data & BI Team',
+              role: 'SQL analytics, Mixpanel funnels & growth KPIs',
+              theme: 'indigo',
+              slot: 1,
+              tools: [
+                {
+                  id: 'analysis.stats',
+                  name: 'SQL / BigQuery',
+                  desc: 'Run product KPI queries and synthesize executive metrics',
+                  kind: 'analysis.stats',
+                  accessory: 'hexhud',
+                  enabled: true,
+                },
+                {
+                  id: 'analysis.change',
+                  name: 'Mixpanel Funnel',
+                  desc: 'Measure conversion lift, retention cohorts, and period growth',
+                  kind: 'analysis.change',
+                  accessory: 'radar',
+                  enabled: true,
+                },
+                {
+                  id: 'analysis.pattern',
+                  name: 'Google Sheets Analyst',
+                  desc: 'Detect drop-off bottlenecks and numeric anomalies in tables',
+                  kind: 'analysis.pattern',
+                  accessory: 'glasses',
+                  enabled: true,
+                },
+              ],
+            },
+            {
+              id: 'room-design',
+              title: 'UI/UX Design Team',
+              role: 'Figma systems, user flows & product PRDs',
+              theme: 'coral',
+              slot: 2,
+              tools: [
+                {
+                  id: 'design.palette',
+                  name: 'Figma Color Tokens',
+                  desc: 'Generate WCAG-accessible palette systems for Figma',
+                  kind: 'design.palette',
+                  accessory: 'beret',
+                  enabled: true,
+                },
+                {
+                  id: 'design.brief',
+                  name: 'Notion PRD Writer',
+                  desc: 'Draft product specs, brand tone, and screen structure',
+                  kind: 'design.brief',
+                  accessory: 'stylus',
+                  enabled: true,
+                },
+                {
+                  id: 'design.layout',
+                  name: 'Miro Wireframer',
+                  desc: 'Map information architecture and key screen hierarchy',
+                  kind: 'design.layout',
+                  accessory: 'hexhud',
+                  enabled: true,
+                },
+              ],
+            },
+            {
+              id: 'room-writing',
+              title: 'Content & Publishing',
+              role: 'Ahrefs SEO, copywriting & Slack delivery',
+              theme: 'teal',
+              slot: 3,
+              tools: [
+                {
+                  id: 'writing.outline',
+                  name: 'Notion Docs Copy',
+                  desc: 'Write headlines, landing page messaging, and launch narratives',
+                  kind: 'writing.outline',
+                  accessory: 'headphones',
+                  enabled: true,
+                },
+                {
+                  id: 'writing.count',
+                  name: 'Ahrefs SEO Editor',
+                  desc: 'Audit readability, keyword focus, and word count balance',
+                  kind: 'writing.count',
+                  accessory: 'stylus',
+                  enabled: true,
+                },
+                {
+                  id: 'writing.publish',
+                  name: 'Slack Publisher',
+                  desc: 'Compile team outputs and publish final package to Slack',
+                  kind: 'writing.publish',
+                  accessory: 'star',
+                  enabled: true,
+                },
+              ],
+            },
+          ],
+          edges: [
+            { id: 'e-res-ana', from: 'room-research', to: 'room-analysis' },
+            { id: 'e-res-des', from: 'room-research', to: 'room-design' },
+            { id: 'e-ana-wri', from: 'room-analysis', to: 'room-writing' },
+            { id: 'e-des-wri', from: 'room-design', to: 'room-writing' },
+          ],
+        },
+        {
+          id: 'wf-sprint',
+          name: 'Sprint Planning',
+          subtitle: '3 chained teams from user research to Linear delivery',
+          brief: 'Checkout & annual billing redesign',
+          rooms: [
+            {
+              id: 'room-res-s',
+              title: 'Product Research Team',
+              role: 'Friction discovery via Dovetail interviews',
+              theme: 'sky',
+              slot: 0,
+              tools: [
+                {
+                  id: 'research.interview',
+                  name: 'Dovetail Analyst',
+                  desc: 'Extract top checkout pain points from customer interviews',
+                  kind: 'research.interview',
+                  accessory: 'glasses',
+                  enabled: true,
+                },
+                {
+                  id: 'research.source',
+                  name: 'Perplexity Search',
+                  desc: 'Benchmark modern SaaS checkout conversion standards',
+                  kind: 'research.source',
+                  accessory: 'radar',
+                  enabled: true,
+                },
+              ],
+            },
+            {
+              id: 'room-plan-s',
+              title: 'Operations & Sprint Team',
+              role: 'Linear sprints, Jira tickets & roadmap',
+              theme: 'emerald',
+              slot: 1,
+              tools: [
+                {
+                  id: 'planning.week',
+                  name: 'Linear Sprint Planner',
+                  desc: 'Distribute sprint tasks across a five-day build cycle',
+                  kind: 'planning.week',
+                  accessory: 'sprout',
+                  enabled: true,
+                },
+                {
+                  id: 'planning.list',
+                  name: 'Jira Ticket Generator',
+                  desc: 'Generate scoped issues with acceptance criteria',
+                  kind: 'planning.list',
+                  accessory: 'star',
+                  enabled: true,
+                },
+              ],
+            },
+            {
+              id: 'room-wri-s',
+              title: 'Documentation Team',
+              role: 'Notion release specs & Slack announcement',
+              theme: 'teal',
+              slot: 3,
+              tools: [
+                {
+                  id: 'writing.outline',
+                  name: 'Notion Docs Spec',
+                  desc: 'Draft clean release documentation and rollout plan',
+                  kind: 'writing.outline',
+                  accessory: 'headphones',
+                  enabled: true,
+                },
+                {
+                  id: 'writing.publish',
+                  name: 'Slack Publisher',
+                  desc: 'Share sprint plan and kickoff summary in team channel',
+                  kind: 'writing.publish',
+                  accessory: 'star',
+                  enabled: true,
+                },
+              ],
+            },
+          ],
+          edges: [
+            { id: 'e-s1', from: 'room-res-s', to: 'room-plan-s' },
+            { id: 'e-s2', from: 'room-plan-s', to: 'room-wri-s' },
+          ],
+        },
+      ];
+    }
     return [
       {
         id: 'wf-launch',
@@ -743,10 +980,109 @@
     return { ok: true, enabled: tool.enabled, workflow: next };
   }
 
-  function executeTool(tool, brief, upstreamSummary = '') {
-    const cleanBrief = String(brief || 'پروژه استودیو نوا').trim();
+  function executeTool(tool, brief, upstreamSummary = '', lang = 'fa') {
+    const cleanBrief = String(brief || (lang === 'en' ? 'Nova Studio Project' : 'پروژه استودیو نوا')).trim();
     const kind = tool.kind || tool.id;
     const nums = extractNumbers(cleanBrief);
+
+    if (lang === 'en') {
+      const enNum = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+      if (kind === 'research.interview') {
+        return {
+          title: tool.name,
+          text: `Dovetail synthesis for "${cleanBrief}":\n1. Where do users lose the most time today?\n2. What current workaround breaks down under team scale?\n3. Which capability delivers immediate trust on day one?`,
+        };
+      }
+      if (kind === 'research.source') {
+        return {
+          title: tool.name,
+          text: `Perplexity source verification for "${cleanBrief}":\n✓ Primary sources and publication dates audited\n✓ 3 verifiable benchmarks extracted from field data\n✓ Ready for handoff to Analytics and Design rooms`,
+        };
+      }
+      if (kind === 'research.market') {
+        return {
+          title: tool.name,
+          text: `Similarweb market report for "${cleanBrief}":\n• Core gap: fast, unified workflows without tool fragmentation\n• Key advantage: human-in-the-loop approval before publishing`,
+        };
+      }
+      if (kind === 'analysis.stats') {
+        const values = nums.length >= 2 ? nums : [82, 96, 114];
+        const sum = values.reduce((a, b) => a + b, 0);
+        const avg = sum / values.length;
+        return {
+          title: tool.name,
+          text: `BigQuery / SQL summary for "${cleanBrief}":\nRecords: ${enNum(values.length)} · Total: ${enNum(sum)} · Average: ${enNum(avg)}`,
+        };
+      }
+      if (kind === 'analysis.change') {
+        const a = nums.length >= 2 && nums[0] !== 0 ? nums[0] : 80;
+        const b = nums.length >= 2 && nums[0] !== 0 ? nums[1] : 120;
+        const pct = ((b - a) / Math.abs(a)) * 100;
+        return {
+          title: tool.name,
+          text: `Mixpanel Funnel Report (${enNum(a)} -> ${enNum(b)}):\nNet growth of ${enNum(pct)}% with steady conversion lift across cohorts`,
+        };
+      }
+      if (kind === 'analysis.pattern') {
+        return {
+          title: tool.name,
+          text: `Google Sheets pattern audit for "${cleanBrief}":\n• Highest engagement occurs during initial workflow creation\n• Guided prompt templates can boost activation by 24%`,
+        };
+      }
+      if (kind === 'design.palette') {
+        const hue = Array.from(cleanBrief).reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 175);
+        const swatches = [
+          { label: 'Primary', color: `hsl(${hue} 72% 42%)` },
+          { label: 'Accent', color: `hsl(${(hue + 150) % 360} 76% 54%)` },
+          { label: 'Surface', color: `hsl(${(hue + 20) % 360} 38% 96%)` },
+        ];
+        return {
+          title: tool.name,
+          text: `Figma Color Tokens for "${cleanBrief}":\n` + swatches.map((s) => `${s.label}: ${s.color}`).join('\n'),
+          swatches,
+        };
+      }
+      if (kind === 'design.brief') {
+        return {
+          title: tool.name,
+          text: `Notion Product PRD for "${cleanBrief}":\n• Voice & tone: clear, architectural, high-trust\n• Audience: product, design, and engineering teams\n• Deliverables: hero workspace, interactive graph, and review queue`,
+        };
+      }
+      if (kind === 'design.layout') {
+        return {
+          title: tool.name,
+          text: `Miro Wireframe Architecture for "${cleanBrief}":\n• Focused sidebar navigation with clean breadcrumbs\n• Primary visual canvas with single-elevation cards\n• Docked inspector drawer for live tool outputs`,
+        };
+      }
+      if (kind === 'planning.week') {
+        return {
+          title: tool.name,
+          text: `Linear Sprint Plan for "${cleanBrief}":\nMon: Scope alignment & schema\nTue: Architecture & core engine\nWed: Interactive UI & state wiring\nThu: Code audit & QA verification\nFri: Release sign-off`,
+        };
+      }
+      if (kind === 'planning.list') {
+        return {
+          title: tool.name,
+          text: `Jira Tickets for "${cleanBrief}":\n□ Sign off core PRD requirements\n□ Wire specialized tools and API routes\n□ Complete QA regression checklist before launch`,
+        };
+      }
+      if (kind === 'qa.audit' || kind === 'qa.checklist') {
+        return {
+          title: tool.name,
+          text: `GitHub / Sentry Quality Audit for "${cleanBrief}":\n✓ Logic, copy, and edge states verified\n✓ Zero critical regressions or release blockers found`,
+        };
+      }
+      if (kind === 'growth.copy' || kind === 'growth.channels') {
+        return {
+          title: tool.name,
+          text: `HubSpot / Ads Plan for "${cleanBrief}":\n• Headline: "${cleanBrief} — structured, faster, unified"\n• Channels: landing page, lifecycle email, and search intent`,
+        };
+      }
+      return {
+        title: tool.name,
+        text: `Output from "${tool.name}" for "${cleanBrief}":\nExecution completed cleanly and handoff package is ready for the next stage.`,
+      };
+    }
 
     if (kind === 'research.interview') {
       return {

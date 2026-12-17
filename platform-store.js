@@ -560,7 +560,201 @@
     };
   }
 
-  function createDefaultPlatformState() {
+  function createDefaultPlatformState(lang = 'fa') {
+    if (lang === 'en') {
+      return {
+        version: 2,
+        workspaces: [
+          {
+            id: 'ws-product',
+            name: 'Nova Product Team',
+            plan: 'Enterprise Pro',
+            membersCount: 14,
+            ownerName: 'Mahdi Rezaei',
+            ownerRole: 'Head of Product',
+            ownerInitials: 'MR',
+          },
+          {
+            id: 'ws-agency',
+            name: 'Sepehr Creative Studio',
+            plan: 'Agency Plan',
+            membersCount: 8,
+            ownerName: 'Sara Kazemi',
+            ownerRole: 'Creative Director',
+            ownerInitials: 'SK',
+          },
+        ],
+        activeWorkspaceId: 'ws-product',
+        activeNav: 'overview',
+        settings: {
+          orgName: 'Nova Product Team',
+          userName: 'Mahdi Rezaei',
+          userRole: 'Head of Product',
+          simulationSpeed: 'normal',
+          requireApprovalGate: true,
+        },
+        knowledgeDocs: [
+          {
+            id: 'doc-vision',
+            title: 'Nova Product Vision Q4.md',
+            type: 'Strategy Doc',
+            size: '18 KB',
+            updatedAt: 'Today, 10:45',
+            author: 'Mahdi Rezaei',
+            rooms: ['room-research', 'room-design', 'room-writing'],
+            summary: 'Q4 product goals, target personas (20-150 person product teams), and launch success KPIs.',
+            content:
+              'Nova Studio Q4 Product Vision:\n1. Cut campaign and product launch prep time from 5 days to under 2 hours via multi-agent rooms.\n2. Keep human-in-the-loop approval gates on every critical deliverable before shipping.\n3. Provide seamless bilingual RTL/LTR collaboration across global and regional teams.',
+          },
+          {
+            id: 'doc-interviews',
+            title: 'Pilot Interviews (32 Users).csv',
+            type: 'Research Data',
+            size: '64 KB',
+            updatedAt: 'Yesterday, 16:20',
+            author: 'Negar Ahmadi',
+            rooms: ['room-research', 'room-analysis'],
+            summary: '78% of PMs wanted direct handoff from user research findings to UI/UX design rooms.',
+            content:
+              'Key findings from 32 pilot product leads:\n• 78% lose context when handing research insights to design teams.\n• 64% require human review before final campaign publication.\n• 52% want a searchable archive of all historical agent runs.',
+          },
+          {
+            id: 'doc-brand',
+            title: 'Visual Identity & Tone Guide.pdf',
+            type: 'Brand Guide',
+            size: '2.4 MB',
+            updatedAt: '3 days ago',
+            author: 'Sara Kazemi',
+            rooms: ['room-design', 'room-writing'],
+            summary: 'Architectural palette, crisp sans typography, and clear human language without hype.',
+            content:
+              'Nova Studio Design Principles:\n• Tone: direct, architectural, clear, free of generic marketing clichés.\n• Primary Accent: Architectural Teal (#0F766E) paired with disciplined graphite neutrals.\n• Tabular numerals enforced across all tables and dashboards.',
+          },
+        ],
+        runs: [
+          {
+            id: 'run-1042',
+            workflowId: 'wf-launch',
+            workflowName: 'Product Launch Campaign',
+            brief: 'Nova Smart Travel App — v2.4',
+            status: 'pending_review',
+            startedAt: 'Today, 11:15',
+            duration: '1m 18s',
+            triggeredBy: 'Mahdi Rezaei',
+            wavesCount: 3,
+            reviewNote: '',
+            roomOutputs: [
+              {
+                roomId: 'room-research',
+                roomTitle: 'Product Research Team',
+                theme: 'sky',
+                status: 'done',
+                items: [
+                  {
+                    toolId: 'research.interview',
+                    toolName: 'Dovetail Analyst',
+                    text: 'Top interview findings: business travelers lose 45+ minutes reconciling itineraries with expense budgets.',
+                  },
+                ],
+              },
+              {
+                roomId: 'room-design',
+                roomTitle: 'UI/UX Design Team',
+                theme: 'coral',
+                status: 'done',
+                items: [
+                  {
+                    toolId: 'design.palette',
+                    toolName: 'Figma Color Tokens',
+                    text: 'Recommended campaign palette with WCAG AA contrast:',
+                    swatches: ['#0F766E', '#F97316', '#F1F5F9'],
+                  },
+                ],
+              },
+              {
+                roomId: 'room-writing',
+                roomTitle: 'Content & Publishing',
+                theme: 'teal',
+                status: 'pending_review',
+                items: [
+                  {
+                    toolId: 'writing.draft',
+                    toolName: 'Notion Docs Copy',
+                    text: 'Headline: "Plan your next trip in two minutes."\nSubhead: Smart day-by-day routes, live budget tracking, and shared checklists in one calm workspace.',
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'run-1039',
+            workflowId: 'wf-launch',
+            workflowName: 'Product Launch Campaign',
+            brief: 'Q3 Board Performance Report',
+            status: 'approved',
+            startedAt: '2 days ago, 14:10',
+            duration: '1m 12s',
+            triggeredBy: 'Mahdi Rezaei',
+            wavesCount: 3,
+            reviewNote: 'Approved and included in board deck.',
+            roomOutputs: [
+              {
+                roomId: 'room-writing',
+                roomTitle: 'Content & Publishing',
+                theme: 'teal',
+                status: 'done',
+                items: [
+                  {
+                    toolId: 'writing.summary',
+                    toolName: 'Notion Docs Copy',
+                    text: 'Active teams grew 28% QoQ with 99.8% uptime and on-schedule delivery of the multi-room studio.',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        chats: {
+          'room-research': [
+            {
+              id: 'msg-r1',
+              role: 'user',
+              author: 'Mahdi Rezaei',
+              time: '10:12',
+              text: 'Based on the pilot interviews, what are the top 3 needs for v2.4?',
+              attachedDocId: 'doc-interviews',
+            },
+            {
+              id: 'msg-r2',
+              role: 'assistant',
+              author: 'Product Research Team',
+              toolName: 'Perplexity Search',
+              time: '10:12',
+              text: 'From "Pilot Interviews (32 Users).csv":\n1. Direct handoff from research findings to design specs (78%).\n2. Human review gate prior to campaign publishing (64%).\n3. Searchable archive of past team runs (52%).',
+            },
+          ],
+          'room-design': [
+            {
+              id: 'msg-d1',
+              role: 'user',
+              author: 'Sara Kazemi',
+              time: '11:04',
+              text: 'Propose a clean minimal palette for the v2.4 launch page.',
+              attachedDocId: 'doc-brand',
+            },
+            {
+              id: 'msg-d2',
+              role: 'assistant',
+              author: 'UI/UX Design Team',
+              toolName: 'Figma Color Tokens',
+              time: '11:04',
+              text: 'Palette aligned with Nova Studio visual guidelines and ready for Figma:',
+              swatches: ['#0F766E', '#0EA5E9', '#F8FAFC'],
+            },
+          ],
+        },
+      };
+    }
     return {
       version: 2,
       workspaces: WORKSPACES.map((w) => ({ ...w })),
