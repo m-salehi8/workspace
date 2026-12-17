@@ -397,6 +397,7 @@
     function navigate(viewId) {
       const target = viewId === 'runs' ? 'approvals' : viewId === 'library' ? 'knowledge' : viewId === 'architect' ? 'manager' : viewId;
       activeView = target;
+      document.body.dataset.view = target;
       document.body.dataset.mobileNav = 'false';
       document.querySelectorAll('.stage > .view-panel').forEach((sec) => {
         sec.dataset.active = sec.id === `view-${activeView}` ? 'true' : 'false';
@@ -661,20 +662,12 @@
 
       // Room Overview Map + AI Manager shortcut
       hudBottom.innerHTML = `
-        ${coachOpen ? `
+        ${coachOpen && !roomDrawerOpen ? `
           <aside class="nv-coach">
-            <div>
-              <p class="nv-coach-kicker">${tr('دفتر تیم', 'The team office')}</p>
-              <h3>${tr('فضا را مثل یک اتاق واقعی بگرد', 'Move through it like a real room')}</h3>
-            </div>
-            <ul>
-              <li>${tr('بکش تا دوربین بچرخد', 'Drag to look around')}</li>
-              <li>${tr('اسکرول برای نزدیک شدن', 'Scroll to move closer')}</li>
-              <li>${tr('روی اتاق بزن و اپ وصل کن', 'Click a room and connect an app')}</li>
-            </ul>
+            <p>${tr('بکش تا بچرخی، اسکرول کن تا نزدیک شوی، روی اتاق بزن تا واردش شوی.', 'Drag to look around, scroll to move closer, click a room to step inside.')}</p>
             <button type="button" class="nv-btn nv-btn-sm nv-btn-primary" id="btn-dismiss-coach">${tr('باشه', 'Got it')}</button>
           </aside>
-        ` : `<p class="nv-gesture-hint">${tr('کشیدن برای چرخش  ·  اسکرول برای نزدیک شدن  ·  کلیک برای ورود به اتاق', 'Drag to orbit  ·  scroll to move closer  ·  click to enter a room')}</p>`}
+        ` : ''}
         <div class="nv-room-map" aria-label="${tr('نقشهٔ اتاق‌ها', 'Room map')}">
           <button type="button" class="nv-map-btn is-mgr" data-s3d-act="open-manager">${tr('مدیر', 'Manager')}</button>
           ${(ws.rooms || []).map((rm) => {
@@ -718,79 +711,91 @@
         const rm = selectedRoomId ? ws.rooms.find((r) => r.id === selectedRoomId) : null;
         if (roomDrawerOpen && rm) {
           const rAgents = ws.agents.filter((a) => a.roomId === rm.id && !a.archived);
+          const linkedApps = (ws.integrations || []).filter((item) => item.userConnected && item.status === 'connected' && (item.boundRoomIds || []).includes(rm.id));
+          const themeChoices = [
+            ['teal', 'سبزآبی', 'Teal'],
+            ['sky', 'آسمانی', 'Sky'],
+            ['indigo', 'نیلی', 'Indigo'],
+            ['emerald', 'زمردی', 'Emerald'],
+            ['amber', 'کهربایی', 'Amber'],
+            ['rose', 'گلی', 'Rose'],
+          ];
+          const presetLabel = (list, id) => {
+            const found = (list || []).find((item) => item.id === id);
+            return found ? pick(found, lang) : id;
+          };
           roomDrawer.hidden = false;
           roomDrawer.innerHTML = `
-            <div class="nv-drawer-head">
+            <div class="nv-room-panel-head" style="--room-accent:${esc(rm.accentColor || '#2dd4bf')}">
+              <span class="nv-room-panel-mark" aria-hidden="true"></span>
               <div>
+                <p class="nv-coach-kicker">${tr('داخل اتاق', 'Inside the room')}</p>
                 <h3>${esc(pick(rm.title, lang))}</h3>
-                <div class="nv-muted">${esc(pick(rm.role, lang))}</div>
+                <p>${esc(pick(rm.role, lang))}</p>
               </div>
-              <button type="button" class="nv-btn nv-btn-ghost nv-btn-sm" data-s3d-act="close-drawer">✕</button>
+              <button type="button" class="nv-btn nv-btn-ghost nv-btn-sm" data-s3d-act="close-drawer" aria-label="${tr('بستن', 'Close')}">✕</button>
             </div>
             <div class="nv-drawer-body">
-              <form id="s3d-room-form" class="nv-stack">
-                <label class="nv-block-label">${tr('نام اتاق', 'Room Name')}
-                  <input name="title" value="${esc(pick(rm.title, lang))}" required />
-                </label>
-                <div class="nv-form-grid-2">
-                  <label>${tr('رنگ هویت', 'Accent Color')}<input name="accentColor" type="color" value="${esc(rm.accentColor || '#0d9488')}" /></label>
-                  <label>${tr('تم اتاق', 'Room Theme')}
-                    <select name="theme">
-                      ${['teal', 'sky', 'indigo', 'emerald', 'amber', 'rose'].map((t) => `<option value="${t}" ${rm.theme === t ? 'selected' : ''}>${t}</option>`).join('')}
-                    </select>
-                  </label>
-                  <label>${tr('چیدمان مبلمان', 'Furniture Preset')}
-                    <select name="furniturePreset">
-                      ${['studio', 'lab', 'executive', 'minimal'].map((p) => `<option value="${p}" ${rm.furniturePreset === p ? 'selected' : ''}>${p}</option>`).join('')}
-                    </select>
-                  </label>
-                  <label>${tr('نور اتاق', 'Lighting Preset')}
-                    <select name="lightingPreset">
-                      ${['crisp', 'warm', 'focused', 'ambient'].map((p) => `<option value="${p}" ${rm.lightingPreset === p ? 'selected' : ''}>${p}</option>`).join('')}
-                    </select>
-                  </label>
-                </div>
-                <button type="submit" class="nv-btn nv-btn-primary nv-btn-sm">${tr('ذخیره شخصی‌سازی اتاق', 'Save Room Customization')}</button>
-              </form>
-              <div class="nv-divider"></div>
               <div class="nv-card-top">
-                <h4>${tr('اپ‌های این اتاق', 'Apps in this room')}</h4>
-                <button type="button" class="nv-link-btn" data-s3d-act="connect-app">${tr('وصل کردن اپ', 'Connect an app')}</button>
+                <h4>${tr('پشت میزها', 'At the desks')} <span class="nv-num">${rAgents.length}</span></h4>
+                <button type="button" class="nv-link-btn" data-s3d-act="add-agent-here">+ ${tr('نفر', 'Person')}</button>
               </div>
-              <div class="nv-stack">
-                ${(() => {
-                  const linkedApps = (ws.integrations || []).filter((item) => item.userConnected && item.status === 'connected' && (item.boundRoomIds || []).includes(rm.id));
-                  if (!linkedApps.length) {
-                    return `<p class="nv-room-app-empty">${tr('هنوز اپی به این اتاق وصل نیست. از همین‌جا اسلک، نوشن، گیت‌هاب یا وب‌هوک خودت را به گردش‌کار این اتاق بده.', 'No app is linked here yet. Connect Slack, Notion, GitHub, or your own webhook to this room’s workflow.')}</p>`;
-                  }
-                  return linkedApps.map((item) => `
-                    <div class="nv-room-app">
-                      <strong>${esc(item.name)}</strong>
-                      <span>${esc(item.accountLabel || '')}</span>
-                      <em>${esc(pick(item.recipe?.trigger, lang))} → ${esc(pick(item.recipe?.action, lang))}</em>
-                    </div>
-                  `).join('');
-                })()}
-              </div>
-              <div class="nv-divider"></div>
-              <div class="nv-card-top">
-                <h4>${tr('کارمندان این اتاق', 'Agents in Room')} (${rAgents.length})</h4>
-                <button type="button" class="nv-link-btn" data-s3d-act="add-agent-here">+ ${tr('افزودن کارمند', 'Hire Agent')}</button>
-              </div>
-              <div class="nv-stack">
+              <div class="nv-people">
                 ${rAgents.map((ag) => {
                   const st = D.AGENT_STATUSES[ag.enabled ? ag.status : 'disabled'] || D.AGENT_STATUSES.idle;
+                  const name = pick(ag.name, lang);
                   return `
-                    <button type="button" class="nv-doc-row" data-s3d-open-agent="${esc(ag.id)}">
-                      <div class="nv-doc-row-top">
-                        <strong>${esc(pick(ag.name, lang))}</strong>
-                        <span class="nv-status-txt" style="color:${st.color}">${esc(lang === 'en' ? st.en : st.fa)}</span>
-                      </div>
-                      <div class="nv-meta-line"><span>${esc(pick(ag.jobTitle, lang))}</span> · <span>${(ag.toolIds || []).length} ${tr('ابزار', 'tools')}</span></div>
+                    <button type="button" class="nv-person" data-s3d-open-agent="${esc(ag.id)}">
+                      <span class="nv-person-face" style="background:${esc(ag.appearance?.accentColor || rm.accentColor || '#0d9488')}">${esc(name.slice(0, 1))}</span>
+                      <span class="nv-person-copy">
+                        <strong>${esc(name)}</strong>
+                        <em>${esc(pick(ag.jobTitle, lang))}</em>
+                      </span>
+                      <span class="nv-person-state" style="color:${st.color}">${esc(lang === 'en' ? st.en : st.fa)}</span>
                     </button>
                   `;
-                }).join('')}
+                }).join('') || `<p class="nv-room-app-empty">${tr('این اتاق هنوز کسی پشت میز ندارد.', 'Nobody is at a desk in this room yet.')}</p>`}
               </div>
+              <div class="nv-card-top">
+                <h4>${tr('اپ‌های وصل‌شده', 'Linked apps')}</h4>
+                <button type="button" class="nv-link-btn" data-s3d-act="connect-app">${tr('وصل کردن', 'Connect')}</button>
+              </div>
+              <div class="nv-stack">
+                ${linkedApps.length ? linkedApps.map((item) => `
+                  <div class="nv-room-app">
+                    <strong>${esc(item.name)}</strong>
+                    <span>${esc(item.accountLabel || '')}</span>
+                    <em>${esc(pick(item.recipe?.trigger, lang))} → ${esc(pick(item.recipe?.action, lang))}</em>
+                  </div>
+                `).join('') : `<button type="button" class="nv-room-app-empty nv-room-app-cta" data-s3d-act="connect-app">${tr('یک اپ به این اتاق بده تا گردش‌کار از همین‌جا شروع شود.', 'Give this room an app so the workflow can start here.')}</button>`}
+              </div>
+              <details class="nv-room-details">
+                <summary>${tr('چیدمان و رنگ اتاق', 'Layout and color')}</summary>
+                <form id="s3d-room-form" class="nv-stack">
+                  <label class="nv-block-label">${tr('نام اتاق', 'Room name')}
+                    <input name="title" value="${esc(pick(rm.title, lang))}" required />
+                  </label>
+                  <label class="nv-block-label">${tr('رنگ', 'Color')}
+                    <input name="accentColor" type="color" value="${esc(rm.accentColor || '#0d9488')}" />
+                  </label>
+                  <label class="nv-block-label">${tr('حال‌وهوا', 'Mood')}
+                    <select name="theme">
+                      ${themeChoices.map(([id, fa, en]) => `<option value="${id}" ${rm.theme === id ? 'selected' : ''}>${tr(fa, en)}</option>`).join('')}
+                    </select>
+                  </label>
+                  <label class="nv-block-label">${tr('مبلمان', 'Furniture')}
+                    <select name="furniturePreset">
+                      ${(D.ROOM_FURNITURE_PRESETS || []).map((p) => `<option value="${esc(p.id)}" ${rm.furniturePreset === p.id ? 'selected' : ''}>${esc(presetLabel(D.ROOM_FURNITURE_PRESETS, p.id))}</option>`).join('')}
+                    </select>
+                  </label>
+                  <label class="nv-block-label">${tr('نور داخل اتاق', 'Room light')}
+                    <select name="lightingPreset">
+                      ${(D.ROOM_LIGHTING_PRESETS || []).map((p) => `<option value="${esc(p.id)}" ${rm.lightingPreset === p.id ? 'selected' : ''}>${esc(presetLabel(D.ROOM_LIGHTING_PRESETS, p.id))}</option>`).join('')}
+                    </select>
+                  </label>
+                  <button type="submit" class="nv-btn nv-btn-primary nv-btn-sm">${tr('اعمال روی اتاق', 'Apply to the room')}</button>
+                </form>
+              </details>
             </div>
           `;
         } else {
