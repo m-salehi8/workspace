@@ -439,11 +439,24 @@ body[data-compact-sidebar='true'] .workspace-btn {
 #view-studio3d[data-active='true'] { position: relative; }
 #view-studio3d .nv-studio-wrap { position: absolute; inset: 0; }
 #view-studio3d .nv-hud-top {
-  position: absolute; top: 14px; inset-inline: 14px; z-index: 8;
-  padding: 0; background: transparent; border: 0; pointer-events: none; align-items: flex-start;
+  position: absolute; top: 62px; inset-inline: 18px; z-index: 8;
+  padding: 0; background: transparent; border: 0; pointer-events: none;
+  justify-content: center; align-items: flex-start;
 }
-#view-studio3d .nv-hud-group { pointer-events: auto; align-items: flex-start; }
-#view-studio3d .nv-hud-group:last-child { flex-direction: column; align-items: flex-end; }
+#view-studio3d .nv-hud-group { pointer-events: auto; align-items: center; flex-direction: row; }
+#view-studio3d .nv-hud-group:last-child { flex-direction: row; align-items: center; }
+body[data-view='studio3d'] .main-col { position: relative; }
+body[data-view='studio3d'] .topbar {
+  position: absolute; top: 0; inset-inline: 0; z-index: 25;
+  background: linear-gradient(to bottom, rgba(9, 12, 16, 0.78), rgba(9, 12, 16, 0));
+  border-bottom-color: transparent;
+}
+body[data-view='studio3d'] .topbar,
+body[data-view='studio3d'] .topbar button,
+body[data-view='studio3d'] .breadcrumb-current { color: #f8fafc; }
+body[data-view='studio3d'] .topbar-search,
+body[data-view='studio3d'] #btn-run-workflow { display: none; }
+body[data-view='studio3d'] .stage { height: 100%; }
 .nv-hud-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .nv-hud-bottom {
   position: absolute; bottom: 14px; inset-inline: 14px; z-index: 6;
@@ -758,13 +771,34 @@ body[data-compact-sidebar='true'] .workspace-btn {
 .nv-coach p { margin: 0; font-size: 12.5px; }
 .nv-room-map { padding: 4px; border-radius: 999px; background: rgba(12, 16, 22, 0.9); }
 .nv-map-btn { border-radius: 999px; background: transparent; border-color: transparent; color: #e2e8f0; }
-#studio-room-drawer.nv-side-drawer {
-  position: absolute; top: 68px; bottom: 72px; inset-inline-end: 14px; inset-inline-start: auto;
-  width: min(340px, 38vw); z-index: 7; border-radius: 18px; overflow: hidden;
-  background: rgba(12, 16, 22, 0.94); color: #f3f6fb;
-  border: 1px solid rgba(226, 232, 240, 0.16);
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.48);
+.nv-dock { gap: 4px; padding: 5px; border-radius: 999px; }
+.nv-dock-rule { width: 1px; align-self: stretch; margin: 6px 4px; background: rgba(226, 232, 240, 0.16); }
+.nv-dock-text, .nv-dock-play {
+  border: 0; background: transparent; color: #cbd5e1; cursor: pointer;
+  border-radius: 999px; padding: 6px 10px; font-size: 12.5px; font-weight: 650;
 }
+.nv-dock-text:hover, .nv-dock-text.is-on { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.nv-dock-text.is-accent { color: #99f6e4; }
+.nv-dock-play { background: #0f766e; color: #f0fdfa; }
+.nv-dock-play.is-stop { background: #b45309; }
+.nv-lights .nv-swatch { padding: 6px; }
+.nv-lights .nv-swatch em { display: none; }
+#studio-room-drawer.nv-side-drawer {
+  position: absolute; top: 116px; bottom: auto; max-height: calc(100% - 188px);
+  inset-inline-end: 16px; inset-inline-start: auto;
+  width: min(300px, 34vw); z-index: 7; border-radius: 22px; overflow: auto;
+  background: rgba(14, 18, 26, 0.9); color: #f8fafc;
+  border: 1px solid rgba(226, 232, 240, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.nv-faces { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.nv-face {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px;
+  border: 0; background: transparent; color: inherit; cursor: pointer; padding: 4px;
+}
+.nv-face strong { font-size: 12px; }
+.nv-face em { font-style: normal; font-size: 10.5px; color: #94a3b8; }
+.nv-face .nv-person-face { width: 42px; height: 42px; border-radius: 16px; font-size: 16px; }
 .nv-room-panel-head {
   display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 10px; align-items: start;
   padding: 14px 12px 12px; border-bottom: 1px solid rgba(226, 232, 240, 0.1);

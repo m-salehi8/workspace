@@ -630,44 +630,31 @@
       ];
 
       hudTop.innerHTML = `
-        <div class="nv-hud-group">
-          <div class="nv-float-card">
+        <div class="nv-hud-group nv-dock-wrap">
+          <div class="nv-float-card nv-dock">
             <select id="s3d-wf-sel" class="nv-select-quiet" aria-label="${tr('گردش‌کار روی میز', 'Workflow on the floor')}">
               ${(ws.workflows || []).map((w) => `<option value="${esc(w.id)}" ${w.id === wf?.id ? 'selected' : ''}>${esc(pick(w.name, lang))}</option>`).join('')}
             </select>
-            <button type="button" class="nv-btn nv-btn-sm ${live.active ? 'nv-btn-warn' : 'nv-btn-primary'}" data-s3d-act="${live.active ? 'stop' : 'run'}">
-              ${live.active ? tr('توقف', 'Stop') : tr('اجرای گردش‌کار', 'Run workflow')}
-            </button>
-            <button type="button" class="nv-btn nv-btn-sm nv-btn-connect" data-s3d-act="connect-app">
-              ${myApps.length ? tr(`${myApps.length} اپ وصل است`, `${myApps.length} apps linked`) : tr('وصل کردن اپ', 'Connect an app')}
-            </button>
-            ${live.status === 'waiting_approval' ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-warn" data-s3d-act="open-approval">${tr('تأیید انسانی', 'Approval')}</button>` : ''}
-          </div>
-        </div>
-        <div class="nv-hud-group">
-          <div class="nv-float-card">
-            ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="overview">${tr('کل دفتر', 'Whole office')}</button>` : ''}
-            ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="toggle-drawer">${tr('این اتاق', 'This room')}</button>` : ''}
+            <span class="nv-dock-rule" aria-hidden="true"></span>
             <div class="nv-seg" role="group" aria-label="${tr('زاویهٔ دوربین', 'Camera angle')}">
               ${camChoices.map((cam) => `<button type="button" class="nv-seg-btn ${cameraPreset === cam.id ? 'is-on' : ''}" data-s3d-cam="${cam.id}" aria-pressed="${cameraPreset === cam.id}">${tr(cam.fa, cam.en)}</button>`).join('')}
             </div>
-            <div class="nv-seg" role="group" aria-label="${tr('حال‌وهوای نور', 'Light mood')}">
-              ${lightChoices.map((light) => `<button type="button" class="nv-swatch ${atmosphereId === light.id ? 'is-on' : ''}" data-s3d-atm="${light.id}" aria-pressed="${atmosphereId === light.id}" title="${tr(light.fa, light.en)}"><span style="background:${light.swatch}"></span><em>${tr(light.fa, light.en)}</em></button>`).join('')}
+            <div class="nv-seg nv-lights" role="group" aria-label="${tr('حال‌وهوای نور', 'Light mood')}">
+              ${lightChoices.map((light) => `<button type="button" class="nv-swatch ${atmosphereId === light.id ? 'is-on' : ''}" data-s3d-atm="${light.id}" aria-pressed="${atmosphereId === light.id}" title="${tr(light.fa, light.en)}"><span style="background:${light.swatch}"></span></button>`).join('')}
             </div>
-            <button type="button" class="nv-btn nv-btn-sm nv-btn-ghost ${autoOrbit ? 'is-on' : ''}" data-s3d-act="orbit" aria-pressed="${autoOrbit}">${tr('گردش آرام', 'Slow orbit')}</button>
-            <button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="add-room">+ ${tr('اتاق', 'Room')}</button>
+            <span class="nv-dock-rule" aria-hidden="true"></span>
+            ${selectedRoomId ? `<button type="button" class="nv-dock-text" data-s3d-act="overview">${tr('کل دفتر', 'Whole office')}</button>` : ''}
+            <button type="button" class="nv-dock-text ${autoOrbit ? 'is-on' : ''}" data-s3d-act="orbit" aria-pressed="${autoOrbit}">${tr('گردش', 'Orbit')}</button>
+            <button type="button" class="nv-dock-text" data-s3d-act="add-room">${tr('اتاق نو', 'New room')}</button>
+            <button type="button" class="nv-dock-text is-accent" data-s3d-act="connect-app">${myApps.length ? tr(`${myApps.length} اپ`, `${myApps.length} apps`) : tr('وصل کردن اپ', 'Connect app')}</button>
+            <button type="button" class="nv-dock-play ${live.active ? 'is-stop' : ''}" data-s3d-act="${live.active ? 'stop' : 'run'}">${live.active ? tr('توقف', 'Stop') : tr('اجرا', 'Run')}</button>
+            ${live.status === 'waiting_approval' ? `<button type="button" class="nv-dock-text" data-s3d-act="open-approval">${tr('تأیید', 'Approval')}</button>` : ''}
           </div>
         </div>
       `;
 
       // Room Overview Map + AI Manager shortcut
       hudBottom.innerHTML = `
-        ${coachOpen && !roomDrawerOpen ? `
-          <aside class="nv-coach">
-            <p>${tr('بکش تا بچرخی، اسکرول کن تا نزدیک شوی، روی اتاق بزن تا واردش شوی.', 'Drag to look around, scroll to move closer, click a room to step inside.')}</p>
-            <button type="button" class="nv-btn nv-btn-sm nv-btn-primary" id="btn-dismiss-coach">${tr('باشه', 'Got it')}</button>
-          </aside>
-        ` : ''}
         <div class="nv-room-map" aria-label="${tr('نقشهٔ اتاق‌ها', 'Room map')}">
           <button type="button" class="nv-map-btn is-mgr" data-s3d-act="open-manager">${tr('مدیر', 'Manager')}</button>
           ${(ws.rooms || []).map((rm) => {
@@ -740,18 +727,16 @@
                 <h4>${tr('پشت میزها', 'At the desks')} <span class="nv-num">${rAgents.length}</span></h4>
                 <button type="button" class="nv-link-btn" data-s3d-act="add-agent-here">+ ${tr('نفر', 'Person')}</button>
               </div>
-              <div class="nv-people">
+              <div class="nv-faces">
                 ${rAgents.map((ag) => {
                   const st = D.AGENT_STATUSES[ag.enabled ? ag.status : 'disabled'] || D.AGENT_STATUSES.idle;
                   const name = pick(ag.name, lang);
+                  const first = name.split(' ')[0] || name;
                   return `
-                    <button type="button" class="nv-person" data-s3d-open-agent="${esc(ag.id)}">
+                    <button type="button" class="nv-face" data-s3d-open-agent="${esc(ag.id)}" title="${esc(name)}">
                       <span class="nv-person-face" style="background:${esc(ag.appearance?.accentColor || rm.accentColor || '#0d9488')}">${esc(name.slice(0, 1))}</span>
-                      <span class="nv-person-copy">
-                        <strong>${esc(name)}</strong>
-                        <em>${esc(pick(ag.jobTitle, lang))}</em>
-                      </span>
-                      <span class="nv-person-state" style="color:${st.color}">${esc(lang === 'en' ? st.en : st.fa)}</span>
+                      <strong>${esc(first)}</strong>
+                      <em style="color:${st.color}">${esc(lang === 'en' ? st.en : st.fa)}</em>
                     </button>
                   `;
                 }).join('') || `<p class="nv-room-app-empty">${tr('این اتاق هنوز کسی پشت میز ندارد.', 'Nobody is at a desk in this room yet.')}</p>`}
@@ -767,7 +752,7 @@
                     <span>${esc(item.accountLabel || '')}</span>
                     <em>${esc(pick(item.recipe?.trigger, lang))} → ${esc(pick(item.recipe?.action, lang))}</em>
                   </div>
-                `).join('') : `<button type="button" class="nv-room-app-empty nv-room-app-cta" data-s3d-act="connect-app">${tr('یک اپ به این اتاق بده تا گردش‌کار از همین‌جا شروع شود.', 'Give this room an app so the workflow can start here.')}</button>`}
+                `).join('') : `<button type="button" class="nv-room-app-empty nv-room-app-cta" data-s3d-act="connect-app">${tr('یک اپ وصل کن', 'Connect an app')}</button>`}
               </div>
               <details class="nv-room-details">
                 <summary>${tr('چیدمان و رنگ اتاق', 'Layout and color')}</summary>
@@ -877,6 +862,7 @@
       document.querySelectorAll('[data-s3d-room]').forEach((b) => {
         b.addEventListener('click', () => {
           selectedRoomId = b.dataset.s3dRoom;
+          roomDrawerOpen = true;
           autoOrbit = false;
           if (campus && campus.setAutoOrbit) campus.setAutoOrbit(false);
           if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
