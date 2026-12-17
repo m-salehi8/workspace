@@ -322,7 +322,7 @@
   // =========================================================================
   // 2. TOOLS & INTEGRATIONS HUB UI
   // =========================================================================
-  function createToolsUI({ container, store, getLang, onToast }) {
+  function createToolsUI({ container, store, getLang, onToast, onConnectApp }) {
     let tab = 'tools';
     let category = 'all';
     let search = '';
@@ -352,14 +352,23 @@
         <div class="nv-page">
           <div class="nv-page-head">
             <div>
-              <h2>${tr('ابزارها و اتصالات (شبیه‌سازی‌شده)', 'Tools & Integrations (Simulated)')}</h2>
-              <p class="nv-sub">${tr('مدیریت کاتالوگ ابزارهای مستقل، اتصالات پلتفرمی و سرورهای Mock MCP بدون نیاز به کلید واقعی', 'Manage reusable agent tools, platform connectors, and mock MCP servers — zero real credentials')}</p>
+              <h2>${tr('اپ‌ها و ابزارها', 'Apps & tools')}</h2>
+              <p class="nv-sub">${tr('اپ خودت را انتخاب کن، به یک یا چند اتاق وصل کن، و روی نقشهٔ دفتر ببین کجای گردش‌کار نشسته است.', 'Pick your app, link it to one or more rooms, and see where it sits on the office map.')}</p>
             </div>
             <div class="nv-head-actions">
-              ${tab === 'tools' ? `<button type="button" class="nv-btn nv-btn-primary" data-tl-act="new-tool">+ ${tr('ابزار سفارشی', 'Custom Tool')}</button>` : ''}
-              ${tab === 'mcp' ? `<button type="button" class="nv-btn nv-btn-primary" data-tl-act="new-mcp">+ ${tr('سرور MCP شبیه‌سازی', 'Add Mock MCP')}</button>` : ''}
+              <button type="button" class="nv-btn nv-btn-primary" data-tl-act="open-connect">${tr('وصل کردن اپ', 'Connect an app')}</button>
+              ${tab === 'tools' ? `<button type="button" class="nv-btn nv-btn-ghost" data-tl-act="new-tool">+ ${tr('ابزار سفارشی', 'Custom Tool')}</button>` : ''}
+              ${tab === 'mcp' ? `<button type="button" class="nv-btn nv-btn-ghost" data-tl-act="new-mcp">+ ${tr('سرور MCP', 'Add MCP')}</button>` : ''}
             </div>
           </div>
+
+          <section class="nv-connect-hero">
+            <div>
+              <h3>${tr('از اپ خودت تا اتاق سه‌بعدی', 'From your app into a 3D room')}</h3>
+              <p>${tr('اسلک، نوشن، گیت‌هاب، فیگما یا یک وب‌هوک. بعد از وصل شدن، عدد کوچک روی اتاق نشان می‌دهد این گردش‌کار از کدام اپ تغذیه می‌شود.', 'Slack, Notion, GitHub, Figma, or a webhook. After you link one, a small count on the room shows which workflow it feeds.')}</p>
+            </div>
+            <button type="button" class="nv-btn nv-btn-primary" data-tl-act="open-connect">${tr('انتخاب اپ', 'Choose an app')}</button>
+          </section>
 
           <div class="nv-tabs-bar">
             <button type="button" class="nv-tab-btn ${tab === 'tools' ? 'is-active' : ''}" data-tl-tab="tools">${tr('کاتالوگ ابزارها', 'Tools Catalog')} <span class="nv-num">${tools.length}</span></button>
@@ -427,24 +436,26 @@
           ` : ''}
 
           ${tab === 'integrations' ? `
-            <div class="nv-notice-bar">${tr('تمامی اتصالات در حالت شبیه‌سازی محلی اجرا می‌شوند و هیچ درخواست شبکه‌ای به سرویس‌های خارجی ارسال نمی‌شود.', 'All integrations run in deterministic local simulation mode — no real API keys or network calls.')}</div>
+            <div class="nv-notice-bar">${tr('اتصال‌ها روی همین مرورگر ذخیره می‌شوند تا گردش‌کار را بچینی. درخواستی به سرویس بیرونی فرستاده نمی‌شود.', 'Connections stay in this browser while you shape the workflow. Nothing is sent to an outside service.')}</div>
             <div class="nv-grid-3">
-              ${integrations.map((item) => {
+              ${integrations.slice().sort((a, b) => Number(Boolean(b.userConnected)) - Number(Boolean(a.userConnected))).map((item) => {
                 const connected = item.status === 'connected';
+                const mine = Boolean(item.userConnected);
                 const lastLog = (item.history || [])[0];
+                const rooms = mine ? (item.boundRoomIds || []).map((id) => ws.rooms.find((r) => r.id === id)).filter(Boolean) : [];
                 return `
-                  <article class="nv-card nv-int-card">
+                  <article class="nv-card nv-int-card ${mine ? 'is-user' : ''}">
                     <div class="nv-card-top">
                       <div>
                         <h4>${esc(item.name)}</h4>
-                        <div class="nv-meta-line"><span>${esc(item.category)}</span> · <span class="nv-status-txt ${connected ? 'is-ok' : 'is-off'}">${connected ? tr('متصل (شبیه‌سازی)', 'Connected (Mock)') : tr('قطع‌شده', 'Disconnected')}</span></div>
+                        <div class="nv-meta-line"><span>${esc(mine ? (item.accountLabel || item.category) : item.category)}</span> · <span class="nv-status-txt ${connected ? 'is-ok' : 'is-off'}">${mine && connected ? tr('وصل به گردش‌کار', 'In the workflow') : connected ? tr('آماده در دفتر', 'Ready in the office') : tr('وصل نیست', 'Not linked')}</span></div>
                       </div>
                     </div>
-                    <p class="nv-card-desc">${esc(pick(item.description, lang))}</p>
-                    <div class="nv-meta-line">${tr('حالت احراز هویت:', 'Auth mode:')} <code>${esc(item.authType || 'Simulated OAuth')}</code></div>
-                    ${lastLog ? `<div class="nv-log-mini">${esc(pick(lastLog.note, lang))}</div>` : ''}
+                    ${mine && item.recipe ? `<div class="nv-recipe nv-recipe-compact"><div><span>${tr('وقتی', 'When')}</span><strong>${esc(pick(item.recipe.trigger, lang))}</strong></div><div><span>${tr('آنگاه', 'Then')}</span><strong>${esc(pick(item.recipe.action, lang))}</strong></div></div>` : `<p class="nv-card-desc">${esc(pick(item.description, lang))}</p>`}
+                    ${rooms.length ? `<div class="nv-room-chip-row">${rooms.map((rm) => `<span class="nv-room-chip is-on"><span class="nv-dot" style="background:${esc(rm.accentColor || '#0d9488')}"></span>${esc(pick(rm.title, lang))}</span>`).join('')}</div>` : ''}
+                    ${lastLog && !mine ? `<div class="nv-log-mini">${esc(pick(lastLog.note, lang))}</div>` : ''}
                     <div class="nv-card-foot">
-                      <button type="button" class="nv-btn nv-btn-primary nv-btn-sm" data-int-test="${esc(item.id)}">${tr('تست اتصال', 'Test Connection')}</button>
+                      ${mine ? `<button type="button" class="nv-btn nv-btn-primary nv-btn-sm" data-int-edit="${esc(item.id)}">${tr('ویرایش اتصال', 'Edit link')}</button>` : `<button type="button" class="nv-btn nv-btn-primary nv-btn-sm" data-int-test="${esc(item.id)}">${tr('بررسی اتصال', 'Check link')}</button>`}
                       <button type="button" class="nv-btn nv-btn-ghost nv-btn-sm" data-int-toggle="${esc(item.id)}">${connected ? tr('قطع اتصال', 'Disconnect') : tr('اتصال', 'Connect')}</button>
                     </div>
                   </article>
@@ -491,6 +502,12 @@
 
       container.querySelectorAll('[data-tl-tab]').forEach((b) => {
         b.addEventListener('click', () => { tab = b.dataset.tlTab; render(); });
+      });
+      container.querySelectorAll('[data-tl-act="open-connect"]').forEach((b) => {
+        b.addEventListener('click', () => { if (onConnectApp) onConnectApp(); });
+      });
+      container.querySelectorAll('[data-int-edit]').forEach((b) => {
+        b.addEventListener('click', () => { if (onConnectApp) onConnectApp(b.dataset.intEdit); });
       });
       container.querySelectorAll('[data-tl-act="new-tool"]').forEach((b) => {
         b.addEventListener('click', () => { showNewTool = !showNewTool; render(); });
