@@ -177,3 +177,45 @@ test('NovaAIManager parses Persian and English commands across delegate/execute/
   assert.ok(analytics.totalTokens > 0);
   assert.equal(analytics.costByRoom.length, 4);
 });
+
+test('connectUserApp keeps a browser-side link from an app to rooms', () => {
+  const mem = makeMemoryStorage();
+  const store = NovaData.createStore(mem);
+  const ws = store.getActiveWorkspace();
+  const roomIds = ws.rooms.slice(0, 2).map((room) => room.id);
+  const before = ws.integrations.length;
+
+  const linked = store.connectUserApp({
+    id: 'int-slack',
+    name: 'Slack',
+    category: 'communication',
+    accountLabel: 'اسلک تیم محصول',
+    roomIds,
+    description: NovaData.L('پیام کانال', 'Channel message'),
+    trigger: NovaData.L('پیام تازه', 'New message'),
+    action: NovaData.L('خلاصه بساز', 'Write a summary'),
+  });
+
+  assert.equal(linked.status, 'connected');
+  assert.equal(linked.userConnected, true);
+  assert.equal(linked.accountLabel, 'اسلک تیم محصول');
+  assert.deepEqual(linked.boundRoomIds, roomIds);
+  assert.equal(linked.recipe.trigger.fa, 'پیام تازه');
+  assert.equal(ws.integrations.length, before);
+
+  const created = store.connectUserApp({
+    id: 'int-user-webhook',
+    name: 'وب‌هوک خودت',
+    accountLabel: 'فرم سایت',
+    roomIds: [roomIds[0], 'missing-room'],
+    trigger: 'رویداد فرم',
+    action: 'اتاق برمی‌دارد',
+  });
+  assert.equal(created.boundRoomIds.length, 1);
+  assert.equal(ws.integrations.length, before + 1);
+
+  const reloaded = NovaData.createStore(mem);
+  const slack = reloaded.getActiveWorkspace().integrations.find((item) => item.id === 'int-slack');
+  assert.equal(slack.accountLabel, 'اسلک تیم محصول');
+  assert.equal(slack.userConnected, true);
+});

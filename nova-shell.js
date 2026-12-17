@@ -58,6 +58,19 @@
     },
   ];
 
+  const APP_CATALOG = [
+    { id: 'int-slack', name: 'Slack', mark: 'Sl', color: '#E01E5A', category: 'communication', blurb: L('پیام کانال را به یک اتاق بسپار', 'Hand a channel message to a room'), trigger: L('پیام تازه در کانال', 'New message in a channel'), action: L('کارمند اتاق خلاصه می‌کند و پیش‌نویس پاسخ می‌سازد', 'The room’s agent summarizes and drafts a reply') },
+    { id: 'int-telegram', name: 'Telegram', mark: 'Tg', color: '#2AABEE', category: 'communication', blurb: L('پست کانال را وارد انتشار کن', 'Bring a channel post into publishing'), trigger: L('پست تازه در کانال', 'New channel post'), action: L('اتاق محتوا متن را برای بقیه کانال‌ها آماده می‌کند', 'Content room adapts the copy for other channels') },
+    { id: 'int-notion', name: 'Notion', mark: 'No', color: '#111111', category: 'productivity', blurb: L('صفحهٔ دانش را به اتاق بده', 'Give a knowledge page to a room'), trigger: L('به‌روزرسانی یک صفحه', 'A page is updated'), action: L('اتاق پژوهش نکته‌های تازه را به کار جاری وصل می‌کند', 'Research room links the new notes to current work') },
+    { id: 'int-user-gmail', name: 'Gmail', mark: 'Gm', color: '#EA4335', category: 'communication', blurb: L('ایمیل مهم را به میز اتاق بیاور', 'Bring an important email to a room'), trigger: L('ایمیل تازه با برچسب انتخابی', 'New email with a chosen label'), action: L('اتاق مسئول پیش‌نویس جواب را در کارتابل می‌گذارد', 'The room drafts a reply and queues it for review') },
+    { id: 'int-user-gcal', name: 'تقویم گوگل', mark: 'Ca', color: '#188038', category: 'productivity', blurb: L('جلسهٔ پیشِ رو را به اتاق خبر بده', 'Tell a room about an upcoming meeting'), trigger: L('رویداد تا یک ساعت دیگر', 'Event starting within the hour'), action: L('اتاق جلسه دستور جلسه و کارها را می‌چیند', 'Meeting room prepares the agenda and tasks') },
+    { id: 'int-sheets', name: 'Google Sheets', mark: 'Sh', color: '#0F9D58', category: 'data_analysis', blurb: L('ردیف تازهٔ جدول را به تحلیل بده', 'Send a new sheet row into analysis'), trigger: L('ردیف تازه در برگه', 'New row in a sheet'), action: L('اتاق داده شاخص را می‌خواند و انحراف را علامت می‌زند', 'Data room reads the metric and flags a shift') },
+    { id: 'int-github', name: 'GitHub', mark: 'Gh', color: '#24292F', category: 'development', blurb: L('تغییر مخزن را به اتاق محصول برسان', 'Route a repo change to the product room'), trigger: L('درخواست بازبینی یا پوش تازه', 'New pull request or push'), action: L('اتاق مربوط خلاصهٔ تغییر را برای بازبینی می‌نویسد', 'The room writes a change summary for review') },
+    { id: 'int-figma', name: 'Figma', mark: 'Fg', color: '#A259FF', category: 'design', blurb: L('فریم تازه را به اتاق طراحی وصل کن', 'Connect a new frame to the design room'), trigger: L('به‌روزرسانی فایل طراحی', 'Design file updated'), action: L('اتاق طراحی تفاوت نسخه را برای تأیید آماده می‌کند', 'Design room prepares the version diff for approval') },
+    { id: 'int-user-linear', name: 'Linear', mark: 'Ln', color: '#5E6AD2', category: 'productivity', blurb: L('تیکت محصول را وارد صف اتاق کن', 'Drop a product ticket into a room queue'), trigger: L('مسئلهٔ تازه یا تغییر وضعیت', 'New issue or status change'), action: L('اتاق مسئول کار را روی تخته می‌گذارد', 'The room places the work on the board') },
+    { id: 'int-user-webhook', name: 'وب‌هوک خودت', mark: 'Wh', color: '#0D9488', category: 'custom', blurb: L('هر اپی که وب‌هوک دارد', 'Any app that can send a webhook'), trigger: L('رویداد سفارشی از اپ تو', 'Custom event from your app'), action: L('اتاق انتخاب‌شده رویداد را برمی‌دارد و گام بعد را می‌سازد', 'The chosen room picks up the event and prepares the next step') },
+  ];
+
   function boot() {
     const store = D.createStore(window.localStorage);
     const exec = E.createController(store);
@@ -75,6 +88,17 @@
     let lastCampusSignature = '';
     let toastTimer = null;
     let activeReplayFrame = null;
+    let cameraPreset = 'overview';
+    let atmosphereId = 'nocturne';
+    let autoOrbit = false;
+    let showConnectSheet = false;
+    let connectStep = 'pick';
+    let connectAppId = null;
+    let connectRoomIds = [];
+    let connectLabel = '';
+    const coachKey = 'nova-office-coach-v1';
+    let coachOpen = true;
+    try { coachOpen = window.localStorage.getItem(coachKey) !== '1'; } catch (err) { coachOpen = true; }
 
     const getLang = () => (root.NovaI18n ? root.NovaI18n.getLang() : 'fa');
     const tr = (fa, en) => (getLang() === 'en' ? en : fa);
@@ -105,7 +129,207 @@
       lastCampusSignature = '';
       renderChrome();
       renderActiveView();
+      renderConnectSheet();
       syncCampus(true);
+    }
+
+    function openConnectSheet(opts = {}) {
+      const ws = store.getActiveWorkspace();
+      showConnectSheet = true;
+      connectStep = 'pick';
+      connectAppId = null;
+      connectLabel = '';
+      connectRoomIds = opts.roomId ? [opts.roomId] : [];
+      if (ws && opts.appId) {
+        const catalogApp = APP_CATALOG.find((item) => item.id === opts.appId);
+        const existing = (ws.integrations || []).find((item) => item.id === opts.appId);
+        connectAppId = opts.appId;
+        connectStep = 'setup';
+        connectLabel = existing?.accountLabel || catalogApp?.name || '';
+        if (existing?.boundRoomIds?.length && !opts.roomId) connectRoomIds = existing.boundRoomIds.slice();
+      }
+      renderConnectSheet();
+    }
+
+    function closeConnectSheet() {
+      showConnectSheet = false;
+      connectStep = 'pick';
+      connectAppId = null;
+      renderConnectSheet();
+    }
+
+    function renderConnectSheet() {
+      const rootEl = document.getElementById('connect-sheet-root');
+      if (!rootEl) return;
+      if (!showConnectSheet) {
+        rootEl.innerHTML = '';
+        return;
+      }
+      const lang = getLang();
+      const ws = store.getActiveWorkspace();
+      if (!ws) return;
+      const app = APP_CATALOG.find((item) => item.id === connectAppId) || null;
+      const existing = app ? (ws.integrations || []).find((item) => item.id === app.id && item.userConnected) : null;
+
+      const pickGrid = `
+        <div class="nv-app-grid">
+          ${APP_CATALOG.map((item) => {
+            const saved = (ws.integrations || []).find((row) => row.id === item.id);
+            const mine = saved?.userConnected && saved.status === 'connected';
+            return `
+              <button type="button" class="nv-app-tile ${mine ? 'is-linked' : ''}" data-connect-app="${esc(item.id)}">
+                <span class="nv-app-mark" style="background:${esc(item.color)}">${esc(item.mark)}</span>
+                <span class="nv-app-copy">
+                  <strong>${esc(item.name)}</strong>
+                  <em>${esc(pick(item.blurb, lang))}</em>
+                </span>
+                ${mine ? `<span class="nv-app-badge">${tr('وصل است', 'Linked')}</span>` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const roomChips = (ws.rooms || []).map((rm) => {
+        const on = connectRoomIds.includes(rm.id);
+        return `<button type="button" class="nv-room-chip ${on ? 'is-on' : ''}" data-connect-room="${esc(rm.id)}" aria-pressed="${on}">
+          <span class="nv-dot" style="background:${esc(rm.accentColor || '#0d9488')}"></span>
+          ${esc(pick(rm.title, lang))}
+        </button>`;
+      }).join('');
+
+      const chosenRooms = (ws.rooms || []).filter((rm) => connectRoomIds.includes(rm.id));
+      const roomNames = chosenRooms.map((rm) => pick(rm.title, lang)).join(lang === 'en' ? ', ' : '، ') || tr('هنوز اتاقی انتخاب نشده', 'No room yet');
+
+      const setup = app ? `
+        <button type="button" class="nv-back-link" data-connect-act="back">${tr('اپ دیگر', 'Another app')}</button>
+        <div class="nv-setup-app">
+          <span class="nv-app-mark" style="background:${esc(app.color)}">${esc(app.mark)}</span>
+          <div>
+            <h4>${esc(app.name)}</h4>
+            <p>${esc(pick(app.blurb, lang))}</p>
+          </div>
+        </div>
+        <label class="nv-block-label">${tr('این اتصال را چه بنامم؟', 'Name this connection')}
+          <input id="connect-label" name="label" maxlength="48" value="${esc(connectLabel)}" placeholder="${esc(tr('مثلاً اسلک تیم محصول', 'e.g. Product Slack'))}" />
+        </label>
+        <div class="nv-block-label">${tr('کدام اتاق‌ها از این اپ استفاده کنند؟', 'Which rooms should use this app?')}</div>
+        <div class="nv-room-chip-row">${roomChips}</div>
+        <div class="nv-recipe" aria-label="${tr('شکل اتوماسیون', 'Automation shape')}">
+          <div><span>${tr('وقتی', 'When')}</span><strong>${esc(pick(app.trigger, lang))}</strong></div>
+          <div><span>${tr('در', 'In')}</span><strong>${esc(roomNames)}</strong></div>
+          <div><span>${tr('آنگاه', 'Then')}</span><strong>${esc(pick(app.action, lang))}</strong></div>
+        </div>
+        <p class="nv-sheet-note">${tr('این طرح روی همین مرورگر می‌ماند تا گردش‌کار را بچینی. درخواستی به سرویس بیرونی فرستاده نمی‌شود.', 'This layout stays in this browser while you shape the workflow. Nothing is sent to an outside service.')}</p>
+      ` : '';
+
+      rootEl.innerHTML = `
+        <div class="nv-sheet-back">
+          <form class="nv-sheet" id="connect-form" role="dialog" aria-modal="true" aria-labelledby="connect-title">
+            <div class="nv-sheet-head">
+              <div>
+                <p class="nv-coach-kicker">${tr('اتوماسیون دفتر', 'Office automation')}</p>
+                <h3 id="connect-title">${connectStep === 'setup' ? tr('این اپ کجای گردش‌کار بنشیند؟', 'Where should this app sit in the workflow?') : tr('اپ خودت را به دفتر وصل کن', 'Connect your app to the office')}</h3>
+              </div>
+              <button type="button" class="nv-btn nv-btn-ghost nv-btn-sm" data-connect-act="close" aria-label="${tr('بستن', 'Close')}">✕</button>
+            </div>
+            <div class="nv-sheet-body">
+              ${connectStep === 'setup' ? setup : `
+                <p class="nv-sheet-lead">${tr('اپ را انتخاب کن. بعد اتاق‌هایی را که باید آن را ببینند مشخص کن تا روی نقشهٔ دفتر علامت بخورد.', 'Pick an app, then choose the rooms that should see it. The office map will mark them.')}</p>
+                ${pickGrid}
+              `}
+            </div>
+            ${connectStep === 'setup' ? `
+              <div class="nv-sheet-foot">
+                ${existing ? `<button type="button" class="nv-btn nv-btn-ghost" data-connect-act="unlink">${tr('برداشتن از دفتر', 'Remove from office')}</button>` : '<span></span>'}
+                <button type="submit" class="nv-btn nv-btn-primary" ${connectRoomIds.length ? '' : 'disabled'}>${existing ? tr('به‌روزرسانی اتصال', 'Update connection') : tr('وصل کن به گردش‌کار', 'Link into the workflow')}</button>
+              </div>
+            ` : ''}
+          </form>
+        </div>
+      `;
+
+      const back = rootEl.querySelector('.nv-sheet-back');
+      back?.addEventListener('click', (e) => {
+        if (e.target === back) closeConnectSheet();
+      });
+      rootEl.querySelectorAll('button[data-connect-act="close"]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeConnectSheet();
+        });
+      });
+      rootEl.querySelector('[data-connect-act="back"]')?.addEventListener('click', () => {
+        connectStep = 'pick';
+        connectAppId = null;
+        renderConnectSheet();
+      });
+      rootEl.querySelectorAll('[data-connect-app]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = APP_CATALOG.find((item) => item.id === btn.dataset.connectApp);
+          if (!next) return;
+          const saved = (ws.integrations || []).find((item) => item.id === next.id && item.userConnected);
+          connectAppId = next.id;
+          connectStep = 'setup';
+          connectLabel = saved?.accountLabel || next.name;
+          if (saved?.boundRoomIds?.length) {
+            const kept = connectRoomIds.slice();
+            saved.boundRoomIds.forEach((id) => { if (!kept.includes(id)) kept.push(id); });
+            connectRoomIds = kept;
+          }
+          renderConnectSheet();
+          document.getElementById('connect-label')?.focus();
+        });
+      });
+      rootEl.querySelectorAll('[data-connect-room]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.connectRoom;
+          const labelEl = document.getElementById('connect-label');
+          if (labelEl) connectLabel = labelEl.value;
+          connectRoomIds = connectRoomIds.includes(id)
+            ? connectRoomIds.filter((roomId) => roomId !== id)
+            : connectRoomIds.concat(id);
+          renderConnectSheet();
+        });
+      });
+      const labelEl = document.getElementById('connect-label');
+      if (labelEl) {
+        labelEl.addEventListener('input', () => { connectLabel = labelEl.value; });
+      }
+      rootEl.querySelector('[data-connect-act="unlink"]')?.addEventListener('click', () => {
+        if (!app) return;
+        store.toggleIntegration(app.id);
+        showToast(tr(`${app.name} از دفتر برداشته شد`, `${app.name} removed from the office`));
+        closeConnectSheet();
+        if (activeView === 'studio3d') renderStudio3DHud();
+        else if (views[activeView]?.render) views[activeView].render();
+      });
+      rootEl.querySelector('#connect-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!app || !connectRoomIds.length) return;
+        const label = (document.getElementById('connect-label')?.value || connectLabel || app.name).trim();
+        store.connectUserApp({
+          id: app.id,
+          name: app.name,
+          category: app.category,
+          accountLabel: label || app.name,
+          roomIds: connectRoomIds.slice(),
+          description: app.blurb,
+          trigger: app.trigger,
+          action: app.action,
+        });
+        showToast(tr(`${app.name} به ${connectRoomIds.length} اتاق وصل شد`, `${app.name} linked to ${connectRoomIds.length} rooms`));
+        closeConnectSheet();
+        if (activeView === 'studio3d') {
+          roomDrawerOpen = connectRoomIds.length === 1;
+          if (connectRoomIds.length === 1) selectedRoomId = connectRoomIds[0];
+          renderStudio3DHud();
+        } else if (views.tools?.render && activeView === 'tools') {
+          views.tools.render();
+        } else if (views[activeView]?.render) {
+          views[activeView].render();
+        }
+      });
     }
 
     function showToast(msg) {
@@ -137,7 +361,13 @@
       meetings: root.NovaCollabUI.createMeetingsUI({ container: document.getElementById('view-meetings'), store, getLang, onToast: showToast, onNavigate: navigate }),
       tasks: root.NovaTasksManagerUI.createTasksUI({ container: document.getElementById('view-tasks'), store, getLang, onToast: showToast, onNavigate: navigate }),
       knowledge: root.NovaResourcesUI.createKnowledgeUI({ container: document.getElementById('view-knowledge'), store, getLang, onToast: showToast, onNavigate: navigate }),
-      tools: root.NovaResourcesUI.createToolsUI({ container: document.getElementById('view-tools'), store, getLang, onToast: showToast }),
+      tools: root.NovaResourcesUI.createToolsUI({
+        container: document.getElementById('view-tools'),
+        store,
+        getLang,
+        onToast: showToast,
+        onConnectApp: (appId) => openConnectSheet(appId ? { appId } : {}),
+      }),
       templates: root.NovaResourcesUI.createTemplatesUI({ container: document.getElementById('view-templates'), store, getLang, onToast: showToast, onNavigate: navigate }),
       executions: root.NovaMonitoringUI.createExecutionsUI({
         container: document.getElementById('view-executions'), store, exec, getLang, onToast: showToast, onNavigate: navigate,
@@ -333,10 +563,16 @@
       }
 
       (roomProjs || []).forEach((rp) => {
-        if (!rp.hovered && rp.id !== selectedRoomId && rp.status === 'idle') return;
-        const rm = ws.rooms.find((r) => r.id === rp.id);
+        const roomId = rp.roomId || rp.id;
+        const rm = ws.rooms.find((r) => r.id === roomId);
         if (!rm) return;
-        html += `<button type="button" class="nv-3d-tag nv-3d-room" data-3d-room="${esc(rm.id)}" style="left:${Math.round(rp.x)}px;top:${Math.round(rp.y)}px;border-color:${esc(rm.accentColor || '#2dd4bf')}">${esc(pick(rm.title, lang))}</button>`;
+        const hot = roomId === selectedRoomId || rp.hovered;
+        const linked = (ws.integrations || []).filter((item) => item.status === 'connected' && item.userConnected && (item.boundRoomIds || []).includes(roomId)).length;
+        html += `<button type="button" class="nv-3d-tag nv-3d-room ${hot ? 'is-hot' : 'is-quiet'}" data-3d-room="${esc(rm.id)}" style="left:${Math.round(rp.x)}px;top:${Math.round(rp.y)}px;border-color:${esc(rm.accentColor || '#2dd4bf')}">
+          <span class="nv-dot" style="background:${esc(rm.accentColor || '#2dd4bf')}"></span>
+          <span>${esc(pick(rm.title, lang))}</span>
+          ${linked ? `<span class="nv-3d-link">${linked}</span>` : ''}
+        </button>`;
       });
 
       (botProjs || []).forEach((bp) => {
@@ -357,7 +593,10 @@
       layer.querySelectorAll('[data-3d-mgr]').forEach((b) => b.addEventListener('click', () => navigate('manager')));
       layer.querySelectorAll('[data-3d-room]').forEach((b) => b.addEventListener('click', () => {
         selectedRoomId = b.dataset['3dRoom'];
+        autoOrbit = false;
+        if (campus && campus.setAutoOrbit) campus.setAutoOrbit(false);
         if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
+        roomDrawerOpen = true;
         renderStudio3DHud();
       }));
       layer.querySelectorAll('[data-3d-bot]').forEach((b) => b.addEventListener('click', () => openAgentDrawer(b.dataset['3dBot'])));
@@ -377,39 +616,70 @@
       const wf = store.getActiveWorkflow(ws);
       const live = exec.getLiveState();
 
+      const myApps = (ws.integrations || []).filter((item) => item.userConnected && item.status === 'connected');
+      const camChoices = [
+        { id: 'overview', fa: 'از بالا', en: 'Above' },
+        { id: 'walkthrough', fa: 'میان اتاق‌ها', en: 'Inside' },
+        { id: 'topdown', fa: 'نقشه', en: 'Plan' },
+      ];
+      const lightChoices = [
+        { id: 'nocturne', fa: 'شب', en: 'Night', swatch: '#7dd3fc' },
+        { id: 'daylight', fa: 'روز', en: 'Day', swatch: '#fde68a' },
+        { id: 'sunset', fa: 'غروب', en: 'Dusk', swatch: '#fb923c' },
+      ];
+
       hudTop.innerHTML = `
         <div class="nv-hud-group">
-          <select id="s3d-wf-sel" class="nv-select-sm" aria-label="${tr('انتخاب ورک‌فلو', 'Active workflow')}">
-            ${(ws.workflows || []).map((w) => `<option value="${esc(w.id)}" ${w.id === wf?.id ? 'selected' : ''}>${esc(pick(w.name, lang))}</option>`).join('')}
-          </select>
-          <button type="button" class="nv-btn nv-btn-sm ${live.active ? 'nv-btn-warn' : 'nv-btn-primary'}" data-s3d-act="${live.active ? 'stop' : 'run'}">
-            ${live.active ? tr('توقف اجرا', 'Stop Run') : tr('اجرای ورک‌فلو', 'Run Workflow')}
-          </button>
-          ${live.status === 'waiting_approval' ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-warn" data-s3d-act="open-approval">${tr('بررسی تأیید انسانی', 'Review Approval')}</button>` : ''}
+          <div class="nv-float-card">
+            <select id="s3d-wf-sel" class="nv-select-quiet" aria-label="${tr('گردش‌کار روی میز', 'Workflow on the floor')}">
+              ${(ws.workflows || []).map((w) => `<option value="${esc(w.id)}" ${w.id === wf?.id ? 'selected' : ''}>${esc(pick(w.name, lang))}</option>`).join('')}
+            </select>
+            <button type="button" class="nv-btn nv-btn-sm ${live.active ? 'nv-btn-warn' : 'nv-btn-primary'}" data-s3d-act="${live.active ? 'stop' : 'run'}">
+              ${live.active ? tr('توقف', 'Stop') : tr('اجرای گردش‌کار', 'Run workflow')}
+            </button>
+            <button type="button" class="nv-btn nv-btn-sm nv-btn-connect" data-s3d-act="connect-app">
+              ${myApps.length ? tr(`${myApps.length} اپ وصل است`, `${myApps.length} apps linked`) : tr('وصل کردن اپ', 'Connect an app')}
+            </button>
+            ${live.status === 'waiting_approval' ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-warn" data-s3d-act="open-approval">${tr('تأیید انسانی', 'Approval')}</button>` : ''}
+          </div>
         </div>
         <div class="nv-hud-group">
-          ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-primary" data-s3d-act="overview">${tr('بازگشت به نمای کلی دفتر', 'Return to Office Overview')}</button>` : ''}
-          ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="toggle-drawer">${tr('جزئیات و شخصی‌سازی اتاق', 'Customize Room')}</button>` : ''}
-          <select id="s3d-cam-sel" class="nv-select-sm" aria-label="${tr('دوربین', 'Camera')}">
-            <option value="overview">${tr('دوربین: نمای کلی', 'Cam: Overview')}</option>
-            <option value="isometric">${tr('دوربین: ایزومتریک', 'Cam: Isometric')}</option>
-            <option value="walkthrough">${tr('دوربین: پیاده‌روی', 'Cam: Walkthrough')}</option>
-          </select>
-          <select id="s3d-atm-sel" class="nv-select-sm" aria-label="${tr('نورپردازی', 'Atmosphere')}">
-            <option value="nocturne">${tr('نور: شب آرام', 'Light: Nocturne')}</option>
-            <option value="daylight">${tr('نور: روز روشن', 'Light: Daylight')}</option>
-            <option value="golden">${tr('نور: عصر طلایی', 'Light: Golden Hour')}</option>
-          </select>
-          <button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="add-room">+ ${tr('اتاق جدید', 'Add Room')}</button>
+          <div class="nv-float-card">
+            ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="overview">${tr('کل دفتر', 'Whole office')}</button>` : ''}
+            ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="toggle-drawer">${tr('این اتاق', 'This room')}</button>` : ''}
+            <div class="nv-seg" role="group" aria-label="${tr('زاویهٔ دوربین', 'Camera angle')}">
+              ${camChoices.map((cam) => `<button type="button" class="nv-seg-btn ${cameraPreset === cam.id ? 'is-on' : ''}" data-s3d-cam="${cam.id}" aria-pressed="${cameraPreset === cam.id}">${tr(cam.fa, cam.en)}</button>`).join('')}
+            </div>
+            <div class="nv-seg" role="group" aria-label="${tr('حال‌وهوای نور', 'Light mood')}">
+              ${lightChoices.map((light) => `<button type="button" class="nv-swatch ${atmosphereId === light.id ? 'is-on' : ''}" data-s3d-atm="${light.id}" aria-pressed="${atmosphereId === light.id}" title="${tr(light.fa, light.en)}"><span style="background:${light.swatch}"></span><em>${tr(light.fa, light.en)}</em></button>`).join('')}
+            </div>
+            <button type="button" class="nv-btn nv-btn-sm nv-btn-ghost ${autoOrbit ? 'is-on' : ''}" data-s3d-act="orbit" aria-pressed="${autoOrbit}">${tr('گردش آرام', 'Slow orbit')}</button>
+            <button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="add-room">+ ${tr('اتاق', 'Room')}</button>
+          </div>
         </div>
       `;
 
       // Room Overview Map + AI Manager shortcut
       hudBottom.innerHTML = `
-        <div class="nv-room-map">
-          <button type="button" class="nv-map-btn is-mgr" data-s3d-act="open-manager">${tr('مدیر مرکزی AI', 'AI Manager Orb')}</button>
+        ${coachOpen ? `
+          <aside class="nv-coach">
+            <div>
+              <p class="nv-coach-kicker">${tr('دفتر تیم', 'The team office')}</p>
+              <h3>${tr('فضا را مثل یک اتاق واقعی بگرد', 'Move through it like a real room')}</h3>
+            </div>
+            <ul>
+              <li>${tr('بکش تا دوربین بچرخد', 'Drag to look around')}</li>
+              <li>${tr('اسکرول برای نزدیک شدن', 'Scroll to move closer')}</li>
+              <li>${tr('روی اتاق بزن و اپ وصل کن', 'Click a room and connect an app')}</li>
+            </ul>
+            <button type="button" class="nv-btn nv-btn-sm nv-btn-primary" id="btn-dismiss-coach">${tr('باشه', 'Got it')}</button>
+          </aside>
+        ` : `<p class="nv-gesture-hint">${tr('کشیدن برای چرخش  ·  اسکرول برای نزدیک شدن  ·  کلیک برای ورود به اتاق', 'Drag to orbit  ·  scroll to move closer  ·  click to enter a room')}</p>`}
+        <div class="nv-room-map" aria-label="${tr('نقشهٔ اتاق‌ها', 'Room map')}">
+          <button type="button" class="nv-map-btn is-mgr" data-s3d-act="open-manager">${tr('مدیر', 'Manager')}</button>
           ${(ws.rooms || []).map((rm) => {
             const count = ws.agents.filter((a) => a.roomId === rm.id && !a.archived).length;
+            const linked = myApps.filter((item) => (item.boundRoomIds || []).includes(rm.id)).length;
             const active = selectedRoomId === rm.id;
             const running = live.activeRoomIds.includes(rm.id) || (activeReplayFrame && activeReplayFrame.activeRoomIds.includes(rm.id));
             return `
@@ -417,6 +687,7 @@
                 <span class="nv-dot" style="background:${esc(rm.accentColor || '#0d9488')}"></span>
                 <span>${esc(pick(rm.title, lang))}</span>
                 <span class="nv-num nv-muted">${count}</span>
+                ${linked ? `<span class="nv-map-link" title="${tr('اپ وصل‌شده', 'Linked apps')}">${linked}</span>` : ''}
               </button>
             `;
           }).join('')}
@@ -481,6 +752,26 @@
                 </div>
                 <button type="submit" class="nv-btn nv-btn-primary nv-btn-sm">${tr('ذخیره شخصی‌سازی اتاق', 'Save Room Customization')}</button>
               </form>
+              <div class="nv-divider"></div>
+              <div class="nv-card-top">
+                <h4>${tr('اپ‌های این اتاق', 'Apps in this room')}</h4>
+                <button type="button" class="nv-link-btn" data-s3d-act="connect-app">${tr('وصل کردن اپ', 'Connect an app')}</button>
+              </div>
+              <div class="nv-stack">
+                ${(() => {
+                  const linkedApps = (ws.integrations || []).filter((item) => item.userConnected && item.status === 'connected' && (item.boundRoomIds || []).includes(rm.id));
+                  if (!linkedApps.length) {
+                    return `<p class="nv-room-app-empty">${tr('هنوز اپی به این اتاق وصل نیست. از همین‌جا اسلک، نوشن، گیت‌هاب یا وب‌هوک خودت را به گردش‌کار این اتاق بده.', 'No app is linked here yet. Connect Slack, Notion, GitHub, or your own webhook to this room’s workflow.')}</p>`;
+                  }
+                  return linkedApps.map((item) => `
+                    <div class="nv-room-app">
+                      <strong>${esc(item.name)}</strong>
+                      <span>${esc(item.accountLabel || '')}</span>
+                      <em>${esc(pick(item.recipe?.trigger, lang))} → ${esc(pick(item.recipe?.action, lang))}</em>
+                    </div>
+                  `).join('');
+                })()}
+              </div>
               <div class="nv-divider"></div>
               <div class="nv-card-top">
                 <h4>${tr('کارمندان این اتاق', 'Agents in Room')} (${rAgents.length})</h4>
@@ -552,14 +843,37 @@
       const ws = store.getActiveWorkspace();
       const wfSel = document.getElementById('s3d-wf-sel');
       if (wfSel) wfSel.addEventListener('change', () => { store.setActiveWorkflow(wfSel.value); syncCampus(true); renderStudio3DHud(); });
-      const camSel = document.getElementById('s3d-cam-sel');
-      if (camSel) camSel.addEventListener('change', () => { if (campus && campus.setCameraPreset) campus.setCameraPreset(camSel.value); });
-      const atmSel = document.getElementById('s3d-atm-sel');
-      if (atmSel) atmSel.addEventListener('change', () => { if (campus && campus.setAtmosphere) campus.setAtmosphere(atmSel.value); });
+      document.querySelectorAll('[data-s3d-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cameraPreset = btn.dataset.s3dCam;
+          autoOrbit = false;
+          if (cameraPreset === 'overview') {
+            selectedRoomId = null;
+            roomDrawerOpen = false;
+          }
+          if (campus && campus.setCameraPreset) campus.setCameraPreset(cameraPreset);
+          if (campus && campus.setAutoOrbit) campus.setAutoOrbit(false);
+          renderStudio3DHud();
+        });
+      });
+      document.querySelectorAll('[data-s3d-atm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          atmosphereId = btn.dataset.s3dAtm;
+          if (campus && campus.setAtmosphere) campus.setAtmosphere(atmosphereId);
+          renderStudio3DHud();
+        });
+      });
+      document.getElementById('btn-dismiss-coach')?.addEventListener('click', () => {
+        coachOpen = false;
+        try { window.localStorage.setItem(coachKey, '1'); } catch (err) { /* preference stays for this visit */ }
+        renderStudio3DHud();
+      });
 
       document.querySelectorAll('[data-s3d-room]').forEach((b) => {
         b.addEventListener('click', () => {
           selectedRoomId = b.dataset.s3dRoom;
+          autoOrbit = false;
+          if (campus && campus.setAutoOrbit) campus.setAutoOrbit(false);
           if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
           renderStudio3DHud();
         });
@@ -580,7 +894,22 @@
           } else if (act === 'overview') {
             selectedRoomId = null;
             roomDrawerOpen = false;
+            cameraPreset = 'overview';
+            autoOrbit = false;
+            if (campus && campus.setAutoOrbit) campus.setAutoOrbit(false);
             if (campus && campus.focusOverview) campus.focusOverview();
+            else if (campus && campus.setCameraPreset) campus.setCameraPreset('overview');
+          } else if (act === 'orbit') {
+            autoOrbit = !autoOrbit;
+            if (autoOrbit) {
+              selectedRoomId = null;
+              roomDrawerOpen = false;
+              cameraPreset = 'overview';
+              if (campus && campus.focusOverview) campus.focusOverview();
+            }
+            if (campus && campus.setAutoOrbit) campus.setAutoOrbit(autoOrbit);
+          } else if (act === 'connect-app') {
+            openConnectSheet({ roomId: selectedRoomId });
           } else if (act === 'toggle-drawer') {
             roomDrawerOpen = !roomDrawerOpen;
           } else if (act === 'close-drawer') {
