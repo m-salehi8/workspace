@@ -2,26 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import presets from './studio-presets.js';
 
-test('atmosphere presets cover nocturne, daylight, and sunset with lighting configs', () => {
-  for (const key of ['nocturne', 'daylight', 'sunset']) {
+test('atmosphere presets cover atelier, nocturne, daylight, and sunset', () => {
+  for (const key of ['atelier', 'nocturne', 'daylight', 'sunset']) {
     const a = presets.getAtmospherePreset(key);
     assert.equal(a.id, key);
     assert.equal(typeof a.clearColor, 'number');
     assert.equal(typeof a.keyIntensity, 'number');
     assert.equal(Array.isArray(a.keyPos), true);
     assert.equal(a.keyPos.length, 3);
+    assert.equal(typeof a.fogDensity, 'number');
   }
-  assert.equal(presets.getAtmospherePreset('unknown').id, 'nocturne');
+  const atelier = presets.getAtmospherePreset('atelier');
+  assert.ok(atelier.fogDensity < presets.getAtmospherePreset('nocturne').fogDensity);
+  assert.equal(presets.getAtmospherePreset('golden').id, 'sunset');
+  assert.equal(presets.getAtmospherePreset('unknown').id, 'atelier');
 });
 
-test('camera presets provide overview, walkthrough, and topdown viewpoints', () => {
-  const overview = presets.getCameraPreset('overview');
-  const walk = presets.getCameraPreset('walkthrough');
-  const top = presets.getCameraPreset('topdown');
+test('camera presets provide aisle, walk, and plan viewpoints', () => {
+  const aisle = presets.getCameraPreset('aisle');
+  const walk = presets.getCameraPreset('walk');
+  const plan = presets.getCameraPreset('plan');
 
-  assert.ok(walk.posDesktop[1] < overview.posDesktop[1], 'walkthrough should sit lower than overview');
-  assert.ok(top.posDesktop[1] > overview.posDesktop[1], 'topdown should sit higher than overview');
-  assert.equal(presets.getCameraPreset('invalid').id, 'overview');
+  assert.ok(walk.posDesktop[1] < aisle.posDesktop[1], 'walk should sit lower than the aisle');
+  assert.ok(plan.posDesktop[1] > aisle.posDesktop[1], 'plan should sit higher than the aisle');
+  assert.equal(presets.getCameraPreset('overview').id, 'aisle');
+  assert.equal(presets.getCameraPreset('walkthrough').id, 'walk');
+  assert.equal(presets.getCameraPreset('topdown').id, 'plan');
+  assert.equal(presets.getCameraPreset('isometric').id, 'plan');
+  assert.equal(presets.getCameraPreset('invalid').id, 'aisle');
 });
 
 test('room signatures map distinct props and theme cycling wraps around engine palettes', () => {

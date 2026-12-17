@@ -74,8 +74,8 @@ window.createWorkflowCampus = function createWorkflowCampus({
     renderer.toneMappingExposure = 1.16;
   }
   const presets = window.NovaStudioPresets || null;
-  let currentAtmosphere = 'nocturne';
-  let currentCameraPreset = 'overview';
+  let currentAtmosphere = 'atelier';
+  let currentCameraPreset = 'aisle';
   let autoOrbitEnabled = false;
   let soundEnabled = false;
   let audioCtx = null;
@@ -124,7 +124,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
 
   const scene = new THREE.Scene();
   if (typeof THREE.FogExp2 !== 'undefined') {
-    scene.fog = new THREE.FogExp2(initAtm ? initAtm.clearColor : 0x090f1d, 0.011);
+    scene.fog = new THREE.FogExp2(initAtm ? initAtm.clearColor : 0xe7eef6, initAtm && initAtm.fogDensity ? initAtm.fogDensity : 0.006);
   }
   const initW = Math.max(container.clientWidth || window.innerWidth, 320);
   const initH = Math.max(container.clientHeight || window.innerHeight, 320);
@@ -135,10 +135,10 @@ window.createWorkflowCampus = function createWorkflowCampus({
   controls.dampingFactor = 0.08;
   controls.enablePan = true;
   controls.enableZoom = true;
-  controls.minDistance = 4.2;
+  controls.minDistance = 2.15;
   controls.maxDistance = 28;
-  controls.minPolarAngle = 0.16;
-  controls.maxPolarAngle = 1.38;
+  controls.minPolarAngle = 0.02;
+  controls.maxPolarAngle = 1.52;
   controls.rotateSpeed = 0.58;
   controls.panSpeed = 0.85;
 
@@ -1711,6 +1711,9 @@ window.createWorkflowCampus = function createWorkflowCampus({
     addBox(group, mats.champagneGold, 2.58, 1.95, -2.38, 0.44, 0.03, 0.06, 0.01).castShadow = false;
     addBox(group, mats.warmCove, 2.58, 1.93, -2.37, 0.38, 0.016, 0.025).castShadow = false;
 
+    // Per-room glass so a focused bay can stay clear while the others dim.
+    const glassMats = [];
+
     // Low Cutaway Architectural Glass Side Partition Walls with warm walnut baseboards & brushed-brass handrails!
     const GLASS_H = 1.38;
     for (const sx of [-3.54, 3.54]) {
@@ -1720,7 +1723,9 @@ window.createWorkflowCampus = function createWorkflowCampus({
         addBox(group, mats.bronzeFrame, sx, GLASS_H / 2, mz, 0.078, GLASS_H, 0.078).castShadow = false;
         addCyl(group, mats.champagneGold, sx, GLASS_H + 0.04, mz, 0.052, 0.04).castShadow = false;
       }
-      const sideGlass = new THREE.Mesh(geos.unitPlane, mats.glass);
+      const sideGlass = new THREE.Mesh(geos.unitPlane, mats.glass.clone());
+      sideGlass.material.userData.baseOpacity = mats.glass.opacity;
+      glassMats.push(sideGlass.material);
       sideGlass.scale.set(5.08, GLASS_H - 0.18, 1);
       sideGlass.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
       sideGlass.position.set(sx, GLASS_H / 2 + 0.03, 0);
@@ -1731,7 +1736,9 @@ window.createWorkflowCampus = function createWorkflowCampus({
     for (const fx of [-2.96, 2.96]) {
       addBox(group, mats.walnutDark, fx, 0.08, 2.58, 1.18, 0.14, 0.1).castShadow = false;
       addBox(group, mats.champagneGold, fx, GLASS_H, 2.58, 1.18, 0.06, 0.085).castShadow = false;
-      const fGlass = new THREE.Mesh(geos.unitPlane, mats.glass);
+      const fGlass = new THREE.Mesh(geos.unitPlane, mats.glass.clone());
+      fGlass.material.userData.baseOpacity = mats.glass.opacity;
+      glassMats.push(fGlass.material);
       fGlass.scale.set(1.12, GLASS_H - 0.18, 1);
       fGlass.position.set(fx, GLASS_H / 2 + 0.03, 2.58);
       group.add(fGlass);
@@ -1763,6 +1770,19 @@ window.createWorkflowCampus = function createWorkflowCampus({
     addBox(roomHalo, roomHaloMat, -3.14, 0, 0, 0.055, 0.012, 4.36).castShadow = false;
     addBox(roomHalo, roomHaloMat, 3.14, 0, 0, 0.055, 0.012, 4.36).castShadow = false;
     group.add(roomHalo);
+
+    const dimVeilMat = new THREE.MeshBasicMaterial({
+      color: 0x10141c,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const dimVeil = new THREE.Mesh(geos.unitBox, dimVeilMat);
+    dimVeil.scale.set(6.7, 2.15, 4.85);
+    dimVeil.position.set(0, 1.12, 0.05);
+    dimVeil.castShadow = false;
+    dimVeil.receiveShadow = false;
+    group.add(dimVeil);
 
     // Cozy interior botanical plant + bespoke signature sculpture + designer corner floor lamp + velvet pouf + coffee table!
     addPlant(group, -2.92, -1.86, 0.74, true);
@@ -1810,6 +1830,8 @@ window.createWorkflowCampus = function createWorkflowCampus({
       rimMat,
       roomHalo,
       roomHaloMat,
+      glassMats,
+      dimVeilMat,
       sigProp,
       bots,
       status: 'idle',
@@ -1925,8 +1947,14 @@ window.createWorkflowCampus = function createWorkflowCampus({
     const w = Math.max(container.clientWidth || window.innerWidth, 320);
     const h = Math.max(container.clientHeight || window.innerHeight, 320);
     camera.aspect = w / h;
-    camera.fov = w / h < 0.85 ? 54 : 42;
-    camera.updateProjectionMatrix();
+    if (!camTransition) {
+      const cfg = presets ? presets.getCameraPreset(currentCameraPreset) : null;
+      const narrow = w < 680;
+      if (selectedRoomId) camera.fov = narrow ? 54 : 46;
+      else if (cfg) camera.fov = narrow ? cfg.fovNarrow : cfg.fovDesktop;
+      else camera.fov = narrow ? 56 : 48;
+      camera.updateProjectionMatrix();
+    }
     renderer.setSize(w, h, false);
   }
 
@@ -1966,6 +1994,14 @@ window.createWorkflowCampus = function createWorkflowCampus({
     mats.glass.opacity = atm.glassOpacity;
     mats.pendantGlow.color.setHex(atm.pendantGlow);
     mats.ambientMote.color.setHex(atm.moteColor);
+    if (scene.fog && typeof atm.fogDensity === 'number') scene.fog.density = atm.fogDensity;
+    roomViews.forEach((rv) => {
+      (rv.glassMats || []).forEach((m) => {
+        m.color.copy(mats.glass.color);
+        m.userData.baseOpacity = atm.glassOpacity;
+        if (!selectedRoomId || selectedRoomId === rv.room.id) m.opacity = atm.glassOpacity;
+      });
+    });
 
     playStudioChime('atmosphere');
     return currentAtmosphere;
@@ -1973,14 +2009,14 @@ window.createWorkflowCampus = function createWorkflowCampus({
 
   function setCameraPreset(presetId, immediate = false) {
     const cfg = presets ? presets.getCameraPreset(presetId) : null;
-    currentCameraPreset = cfg ? cfg.id : 'overview';
+    currentCameraPreset = cfg ? cfg.id : 'aisle';
     container.dataset.cameraPreset = currentCameraPreset;
     const isNarrow = (container.clientWidth || window.innerWidth) < 680;
-    const posArr = cfg ? (isNarrow ? cfg.posNarrow : cfg.posDesktop) : [0, isNarrow ? 22.8 : 17.4, isNarrow ? 16.4 : 13.8];
-    const lookArr = cfg ? cfg.look : [0, 0.2, -0.2];
+    const posArr = cfg ? (isNarrow ? cfg.posNarrow : cfg.posDesktop) : [isNarrow ? 4.4 : 6.2, isNarrow ? 3.05 : 2.45, isNarrow ? 12.4 : 10.6];
+    const lookArr = cfg ? cfg.look : [0, 1.05, 0.2];
     const targetPos = new THREE.Vector3(...posArr);
     const targetLook = new THREE.Vector3(...lookArr);
-    const targetFov = cfg ? (isNarrow ? cfg.fovNarrow : cfg.fovDesktop) : isNarrow ? 54 : 42;
+    const targetFov = cfg ? (isNarrow ? cfg.fovNarrow : cfg.fovDesktop) : isNarrow ? 56 : 48;
     selectedRoomId = null;
 
     if (immediate) {
@@ -2008,43 +2044,30 @@ window.createWorkflowCampus = function createWorkflowCampus({
     return soundEnabled;
   }
 
-  // High-Angle Top-Down Full-Bleed Architectural Overview: Rooms fill the entire screen from above!
+  // Standing three-quarter view down the aisle. This is the office-wide camera.
   function focusOverview(immediate = false, lambda = 5.6) {
-    currentCameraPreset = 'overview';
-    container.dataset.cameraPreset = currentCameraPreset;
-    const isNarrow = (container.clientWidth || window.innerWidth) < 680;
-    const targetPos = new THREE.Vector3(0, isNarrow ? 22.4 : 17.4, isNarrow ? 16.4 : 13.8);
-    const targetLook = new THREE.Vector3(0, 0.2, -0.2);
-    const targetFov = isNarrow ? 54 : 42;
-    if (immediate) {
-      camera.position.copy(targetPos);
-      controls.target.copy(targetLook);
-      camera.fov = targetFov;
-      camera.updateProjectionMatrix();
-      controls.update();
-      camTransition = null;
-    } else {
-      camTransition = { targetPos, targetLook, targetFov, lambda };
-    }
+    setCameraPreset('aisle', immediate);
+    if (!immediate && camTransition) camTransition.lambda = lambda;
   }
 
-  // High-Angle Top-Down Room Focus: Centers cleanly over the selected room inside the docked SaaS canvas pane!
+  // Doorway vantage: eye height just outside the bay, looking in.
   function focusRoom(roomId, lambda = 6.2) {
     const rv = roomViews.get(roomId);
     if (!rv) return;
     rv.group.updateMatrixWorld(true);
     autoOrbitEnabled = false;
     container.dataset.autoOrbit = 'false';
+    selectedRoomId = roomId;
 
     const isNarrow = (container.clientWidth || window.innerWidth) < 680;
-    const targetPos = new THREE.Vector3(
-      rv.pos.x,
-      isNarrow ? 11.2 : 9.2,
-      rv.pos.z + (isNarrow ? 8.2 : 7.0),
-    );
-    const targetLook = new THREE.Vector3(rv.pos.x, 0.55, rv.pos.z - 0.12);
-
-    const targetFov = isNarrow ? 52 : 42;
+    const door = new THREE.Vector3(0, 1.15, 2.7);
+    rv.group.localToWorld(door);
+    const outward = new THREE.Vector3(0, 0, 1).applyQuaternion(rv.group.quaternion);
+    const targetPos = door.clone().addScaledVector(outward, isNarrow ? 3.35 : 2.85);
+    targetPos.y = isNarrow ? 1.78 : 1.62;
+    const targetLook = rv.pos.clone();
+    targetLook.y = 1.05;
+    const targetFov = isNarrow ? 54 : 46;
     camTransition = { targetPos, targetLook, targetFov, lambda };
     playStudioChime('select');
   }
@@ -2085,7 +2108,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
     const basePos = (camTransition ? camTransition.targetPos : camera.position).clone();
     const baseLook = (camTransition ? camTransition.targetLook : controls.target).clone();
     const offset = basePos.clone().sub(baseLook);
-    const nextDist = THREE.MathUtils.clamp(offset.length() / factor, 4.8, 26.5);
+    const nextDist = THREE.MathUtils.clamp(offset.length() / factor, 2.3, 26.5);
     offset.setLength(nextDist);
     camTransition = {
       targetPos: baseLook.clone().add(offset),
@@ -2527,11 +2550,12 @@ window.createWorkflowCampus = function createWorkflowCampus({
 
     controls.update();
 
-    // Clamp target & camera cleanly over the architectural floorplan (allowing eye-level walkthrough vantage!).
-    const minCamY = currentCameraPreset === 'walkthrough' ? 1.9 : 4.2;
-    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -13.5, 13.5);
-    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.0, 2.2);
-    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -8.5, 8.5);
+    // Eye-level aisle and doorway views stay low. The plan camera stays above the roof.
+    const camCfg = presets ? presets.getCameraPreset(currentCameraPreset) : null;
+    const minCamY = selectedRoomId ? 1.42 : (camCfg && camCfg.minY ? camCfg.minY : 1.55);
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -16, 16);
+    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.0, 2.4);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -14, 14);
     camera.position.y = Math.max(camera.position.y, minCamY);
 
     coreGlobe.rotation.y = elapsed * 0.45 * animScale;
@@ -2561,22 +2585,41 @@ window.createWorkflowCampus = function createWorkflowCampus({
       const isSelected = selectedRoomId === roomId;
       const isHovered = hoveredRoomId === roomId;
       const isSource = connectSourceId === roomId;
-      const isRunning = rv.status === 'running';
+      const isRunning = rv.status === 'running' || rv.status === 'working';
+      const isProblem = rv.status === 'error' || rv.status === 'approval_required';
       const isDone = rv.status === 'done';
+      const dimOthers = Boolean(selectedRoomId) && !isSelected;
+
+      if (rv.dimVeilMat) {
+        rv.dimVeilMat.opacity = THREE.MathUtils.damp(rv.dimVeilMat.opacity, dimOthers ? 0.46 : 0, 6, dt);
+      }
+      if (rv.glassMats) {
+        const glassBase = rv.glassMats[0]?.userData.baseOpacity ?? mats.glass.opacity;
+        const glassTarget = dimOthers ? 0.045 : glassBase;
+        rv.glassMats.forEach((m) => {
+          m.opacity = THREE.MathUtils.damp(m.opacity, glassTarget, 6, dt);
+        });
+      }
 
       const targetHaloOpacity = isRunning
         ? 0.62 + Math.sin(elapsed * 6) * 0.22
-        : isSource
-          ? 0.82
-          : isSelected
-            ? 0.42
-            : isHovered
-              ? 0.34
-              : isDone
-                ? 0.28
-                : 0.08;
+        : isProblem
+          ? 0.5
+          : isSource
+            ? 0.82
+            : isSelected
+              ? 0.42
+              : isHovered
+                ? 0.34
+                : isDone
+                  ? 0.28
+                  : dimOthers
+                    ? 0.02
+                    : 0.08;
+      rv.roomHaloMat.color.setHex(isProblem ? (rv.status === 'error' ? 0xef4444 : 0xf97316) : rv.palette.glow);
       rv.roomHaloMat.opacity = THREE.MathUtils.damp(rv.roomHaloMat.opacity, targetHaloOpacity, 8, dt);
-      rv.rimMat.emissiveIntensity = isRunning || isSource ? 0.95 : isSelected ? 0.68 : isHovered ? 0.54 : 0.38;
+      const rimTarget = dimOthers ? 0.08 : isRunning || isSource ? 0.95 : isSelected ? 0.72 : isHovered ? 0.54 : 0.38;
+      rv.rimMat.emissiveIntensity = THREE.MathUtils.damp(rv.rimMat.emissiveIntensity, rimTarget, 6, dt);
 
       // Animate bespoke room signature prop!
       if (rv.sigProp?.animatedNode && animScale > 0) {
@@ -2706,7 +2749,10 @@ window.createWorkflowCampus = function createWorkflowCampus({
         _proj.project(camera);
         if (_proj.z >= -1 && _proj.z <= 1 && Math.abs(_proj.x) <= 1.02 && Math.abs(_proj.y) <= 0.96) {
           roomProjections.push({
+            id: roomId,
             roomId,
+            hovered: isHovered,
+            status: rv.status,
             x: (_proj.x * 0.5 + 0.5) * w,
             y: (-_proj.y * 0.5 + 0.5) * h,
           });

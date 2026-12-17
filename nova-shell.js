@@ -70,6 +70,9 @@
     let roomDrawerOpen = false;
     let selectedConduit = null;
     let showAddRoomModal = false;
+    let studioCam = 'aisle';
+    let studioAtm = 'atelier';
+    let railMenuOpen = false;
     let addRoomSlot = null;
     let campus = null;
     let lastCampusSignature = '';
@@ -200,13 +203,16 @@
         engine: window.NovaWorkflowEngine,
         onSelectRoom: (roomId) => {
           selectedRoomId = roomId;
+          studioCam = '';
           selectedConduit = null;
           if (campus.focusRoom) campus.focusRoom(roomId);
           renderStudio3DHud();
         },
         onDoubleClickRoom: (roomId) => {
           selectedRoomId = roomId;
+          studioCam = '';
           roomDrawerOpen = true;
+          selectedConduit = null;
           if (campus.focusRoom) campus.focusRoom(roomId);
           renderStudio3DHud();
         },
@@ -295,29 +301,12 @@
     function update3DHoverTooltip(hit) {
       const tip = document.getElementById('studio-hover-tip');
       if (!tip) return;
-      if (!hit) { tip.hidden = true; return; }
-      const lang = getLang();
-      const ws = store.getActiveWorkspace();
-      if (hit.type === 'ai_manager') {
-        tip.hidden = false;
-        tip.innerHTML = `<strong>${tr('مدیر مرکزی هوش مصنوعی نوا', 'Nova Central AI Manager')}</strong><span>${tr('برای باز کردن پنل هماهنگی و تفویض وظایف کلیک کنید', 'Click to open command & delegation panel')}</span>`;
-      } else if (hit.type === 'bot' && ws) {
-        const ag = ws.agents.find((a) => a.id === hit.toolId);
-        if (!ag) { tip.hidden = true; return; }
-        const stObj = D.AGENT_STATUSES[ag.enabled ? ag.status : 'disabled'] || D.AGENT_STATUSES.idle;
-        tip.hidden = false;
-        tip.innerHTML = `<strong>${esc(pick(ag.name, lang))}</strong><span>${esc(pick(ag.jobTitle, lang))} · <em style="color:${stObj.color}">${esc(lang === 'en' ? stObj.en : stObj.fa)}</em></span>`;
-      } else if (hit.type === 'room' && ws) {
-        const rm = ws.rooms.find((r) => r.id === hit.roomId);
-        if (!rm) { tip.hidden = true; return; }
-        tip.hidden = false;
-        tip.innerHTML = `<strong>${esc(pick(rm.title, lang))}</strong><span>${tr('کلیک: تمرکز · دابل‌کلیک: شخصی‌سازی اتاق', 'Click: focus · Double-click: room details')}</span>`;
-      } else if (hit.type === 'conduit') {
-        tip.hidden = false;
-        tip.innerHTML = `<strong>${tr('مسیر انتقال داده', 'Data Conduit')}</strong><span>${tr('کلیک برای بررسی اتصال', 'Click to inspect connection')}</span>`;
-      } else {
+      if (!hit || hit.type !== 'conduit') {
         tip.hidden = true;
+        return;
       }
+      tip.hidden = false;
+      tip.innerHTML = `<strong>${tr('مسیر انتقال داده', 'Data Conduit')}</strong><span>${tr('کلیک برای بررسی اتصال', 'Click to inspect connection')}</span>`;
     }
 
     function renderProjectedLabels(roomProjs, botProjs, mgrProj) {
@@ -328,21 +317,24 @@
       if (!ws) return;
       let html = '';
 
-      if (mgrProj) {
-        html += `<button type="button" class="nv-3d-tag nv-3d-mgr ${mgrProj.hovered ? 'is-hot' : ''}" data-3d-mgr="1" style="left:${Math.round(mgrProj.x)}px;top:${Math.round(mgrProj.y)}px">${tr('مدیر هوش مصنوعی', 'AI Manager')}</button>`;
+      if (mgrProj && mgrProj.hovered) {
+        html += `<button type="button" class="nv-3d-tag nv-3d-mgr is-hot" data-3d-mgr="1" style="left:${Math.round(mgrProj.x)}px;top:${Math.round(mgrProj.y)}px">${tr('مدیر هوش مصنوعی', 'AI Manager')}</button>`;
       }
 
       (roomProjs || []).forEach((rp) => {
-        if (!rp.hovered && rp.id !== selectedRoomId && rp.status === 'idle') return;
-        const rm = ws.rooms.find((r) => r.id === rp.id);
+        const id = rp.roomId || rp.id;
+        if (!rp.hovered && id !== selectedRoomId) return;
+        const rm = ws.rooms.find((r) => r.id === id);
         if (!rm) return;
-        html += `<button type="button" class="nv-3d-tag nv-3d-room" data-3d-room="${esc(rm.id)}" style="left:${Math.round(rp.x)}px;top:${Math.round(rp.y)}px;border-color:${esc(rm.accentColor || '#2dd4bf')}">${esc(pick(rm.title, lang))}</button>`;
+        html += `<button type="button" class="nv-3d-tag nv-3d-room ${id === selectedRoomId ? 'is-selected' : ''}" data-3d-room="${esc(rm.id)}" style="left:${Math.round(rp.x)}px;top:${Math.round(rp.y)}px;border-color:${esc(rm.accentColor || '#2dd4bf')}">${esc(pick(rm.title, lang))}</button>`;
       });
 
       (botProjs || []).forEach((bp) => {
         const ag = ws.agents.find((a) => a.id === bp.toolId);
         if (!ag) return;
         const st = ag.enabled ? ag.status : 'disabled';
+        const notable = st === 'working' || st === 'running' || st === 'error' || st === 'approval_required';
+        if (!bp.hovered && !notable) return;
         const stInfo = D.AGENT_STATUSES[st] || D.AGENT_STATUSES.idle;
         html += `
           <button type="button" class="nv-3d-tag nv-3d-bot" data-3d-bot="${esc(ag.id)}" style="left:${Math.round(bp.x)}px;top:${Math.round(bp.y)}px">
@@ -355,71 +347,142 @@
 
       layer.innerHTML = html;
       layer.querySelectorAll('[data-3d-mgr]').forEach((b) => b.addEventListener('click', () => navigate('manager')));
-      layer.querySelectorAll('[data-3d-room]').forEach((b) => b.addEventListener('click', () => {
-        selectedRoomId = b.dataset['3dRoom'];
-        if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
-        renderStudio3DHud();
-      }));
+      layer.querySelectorAll('[data-3d-room]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedRoomId = b.dataset['3dRoom'];
+          studioCam = '';
+          if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
+          renderStudio3DHud();
+        });
+        b.addEventListener('dblclick', () => {
+          selectedRoomId = b.dataset['3dRoom'];
+          studioCam = '';
+          roomDrawerOpen = true;
+          if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
+          renderStudio3DHud();
+        });
+      });
       layer.querySelectorAll('[data-3d-bot]').forEach((b) => b.addEventListener('click', () => openAgentDrawer(b.dataset['3dBot'])));
     }
 
+    const ROOM_THEMES = [
+      { id: 'teal', fa: 'سبزآبی', en: 'Teal', color: '#0d9488' },
+      { id: 'sky', fa: 'آبی', en: 'Sky', color: '#0ea5e9' },
+      { id: 'indigo', fa: 'نیلی', en: 'Indigo', color: '#6366f1' },
+      { id: 'emerald', fa: 'زمردی', en: 'Emerald', color: '#10b981' },
+      { id: 'amber', fa: 'کهربا', en: 'Amber', color: '#f59e0b' },
+      { id: 'rose', fa: 'گل‌بهی', en: 'Rose', color: '#f43f5e' },
+    ];
+    const FURNITURE = [
+      { id: 'studio', fa: 'استودیو', en: 'Studio' },
+      { id: 'lab', fa: 'آزمایشگاه', en: 'Lab' },
+      { id: 'executive', fa: 'مدیریت', en: 'Executive' },
+      { id: 'minimal', fa: 'خلوت', en: 'Quiet' },
+    ];
+    const ROOM_LIGHTS = [
+      { id: 'crisp', fa: 'شفاف', en: 'Crisp' },
+      { id: 'warm', fa: 'گرم', en: 'Warm' },
+      { id: 'focused', fa: 'متمرکز', en: 'Focused' },
+      { id: 'ambient', fa: 'محیطی', en: 'Ambient' },
+    ];
+    const ATMOSPHERES = [
+      { id: 'atelier', fa: 'آتلیه', en: 'Atelier', swatch: '#f4f1ea' },
+      { id: 'daylight', fa: 'روز', en: 'Day', swatch: '#e2d4be' },
+      { id: 'sunset', fa: 'غروب', en: 'Dusk', swatch: '#c2410c' },
+      { id: 'nocturne', fa: 'شب', en: 'Night', swatch: '#2a201b' },
+    ];
+    const CAMERAS = [
+      { id: 'aisle', fa: 'راهرو', en: 'Aisle' },
+      { id: 'walk', fa: 'پیاده', en: 'Walk' },
+      { id: 'plan', fa: 'پلان', en: 'Plan' },
+    ];
+
+    function choiceTiles(name, options, current) {
+      return `
+        <div class="nv-tile-row" role="group" aria-label="${esc(name)}">
+          ${options.map((o) => `
+            <button type="button" class="nv-tile ${current === o.id ? 'is-on' : ''}" data-tile="${esc(name)}" data-value="${esc(o.id)}" aria-pressed="${current === o.id ? 'true' : 'false'}">
+              ${o.color ? `<span class="nv-tile-dot" style="background:${esc(o.color)}"></span>` : ''}${esc(tr(o.fa, o.en))}
+            </button>
+          `).join('')}
+          <input type="hidden" name="${esc(name)}" value="${esc(current || options[0]?.id || '')}" />
+        </div>
+      `;
+    }
+
     function renderStudio3DHud() {
-      const hudTop = document.getElementById('studio-hud-top');
-      const hudBottom = document.getElementById('studio-hud-bottom');
+      const rail = document.getElementById('studio-rail');
       const roomDrawer = document.getElementById('studio-room-drawer');
       const conduitCard = document.getElementById('studio-conduit-card');
       const modalRoot = document.getElementById('studio-add-room-modal');
-      if (!hudTop || !hudBottom) return;
+      const wrap = document.querySelector('#view-studio3d .nv-studio-wrap');
+      if (!rail) return;
 
       const lang = getLang();
       const ws = store.getActiveWorkspace();
       if (!ws) return;
       const wf = store.getActiveWorkflow(ws);
       const live = exec.getLiveState();
+      if (wrap) wrap.dataset.inspector = roomDrawerOpen && selectedRoomId ? 'true' : 'false';
 
-      hudTop.innerHTML = `
-        <div class="nv-hud-group">
-          <select id="s3d-wf-sel" class="nv-select-sm" aria-label="${tr('انتخاب ورک‌فلو', 'Active workflow')}">
-            ${(ws.workflows || []).map((w) => `<option value="${esc(w.id)}" ${w.id === wf?.id ? 'selected' : ''}>${esc(pick(w.name, lang))}</option>`).join('')}
-          </select>
-          <button type="button" class="nv-btn nv-btn-sm ${live.active ? 'nv-btn-warn' : 'nv-btn-primary'}" data-s3d-act="${live.active ? 'stop' : 'run'}">
-            ${live.active ? tr('توقف اجرا', 'Stop Run') : tr('اجرای ورک‌فلو', 'Run Workflow')}
+      rail.innerHTML = `
+        <div class="nv-rail-head">
+          <button type="button" class="nv-rail-wf" data-s3d-act="toggle-wf" aria-expanded="${railMenuOpen ? 'true' : 'false'}">
+            <span class="nv-kicker">${tr('ورک‌فلو', 'Workflow')}</span>
+            <strong>${esc(wf ? pick(wf.name, lang) : tr('بدون ورک‌فلو', 'No workflow'))}</strong>
           </button>
-          ${live.status === 'waiting_approval' ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-warn" data-s3d-act="open-approval">${tr('بررسی تأیید انسانی', 'Review Approval')}</button>` : ''}
+          ${railMenuOpen ? `
+            <div class="nv-rail-menu">
+              ${(ws.workflows || []).map((w) => `
+                <button type="button" class="nv-rail-menu-item ${w.id === wf?.id ? 'is-on' : ''}" data-s3d-wf="${esc(w.id)}">${esc(pick(w.name, lang))}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+          ${live.active || live.status === 'waiting_approval' ? `
+            <div class="nv-rail-live">
+              ${live.active ? `<span>${tr('در حال اجرا', 'Running')}</span><button type="button" class="nv-btn nv-btn-sm nv-btn-warn" data-s3d-act="stop">${tr('توقف', 'Stop')}</button>` : ''}
+              ${live.status === 'waiting_approval' ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-warn" data-s3d-act="open-approval">${tr('بررسی تأیید', 'Review')}</button>` : ''}
+            </div>
+          ` : ''}
         </div>
-        <div class="nv-hud-group">
-          ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-primary" data-s3d-act="overview">${tr('بازگشت به نمای کلی دفتر', 'Return to Office Overview')}</button>` : ''}
-          ${selectedRoomId ? `<button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="toggle-drawer">${tr('جزئیات و شخصی‌سازی اتاق', 'Customize Room')}</button>` : ''}
-          <select id="s3d-cam-sel" class="nv-select-sm" aria-label="${tr('دوربین', 'Camera')}">
-            <option value="overview">${tr('دوربین: نمای کلی', 'Cam: Overview')}</option>
-            <option value="isometric">${tr('دوربین: ایزومتریک', 'Cam: Isometric')}</option>
-            <option value="walkthrough">${tr('دوربین: پیاده‌روی', 'Cam: Walkthrough')}</option>
-          </select>
-          <select id="s3d-atm-sel" class="nv-select-sm" aria-label="${tr('نورپردازی', 'Atmosphere')}">
-            <option value="nocturne">${tr('نور: شب آرام', 'Light: Nocturne')}</option>
-            <option value="daylight">${tr('نور: روز روشن', 'Light: Daylight')}</option>
-            <option value="golden">${tr('نور: عصر طلایی', 'Light: Golden Hour')}</option>
-          </select>
-          <button type="button" class="nv-btn nv-btn-sm nv-btn-ghost" data-s3d-act="add-room">+ ${tr('اتاق جدید', 'Add Room')}</button>
-        </div>
-      `;
-
-      // Room Overview Map + AI Manager shortcut
-      hudBottom.innerHTML = `
-        <div class="nv-room-map">
-          <button type="button" class="nv-map-btn is-mgr" data-s3d-act="open-manager">${tr('مدیر مرکزی AI', 'AI Manager Orb')}</button>
+        <div class="nv-rail-rooms">
+          <button type="button" class="nv-rail-room is-mgr" data-s3d-act="open-manager">
+            <span class="nv-rail-accent" style="background:#2dd4bf"></span>
+            <span class="nv-rail-copy"><strong>${tr('مدیر هوش مصنوعی', 'AI Manager')}</strong><span>${tr('هماهنگی دفتر', 'Office command')}</span></span>
+          </button>
           ${(ws.rooms || []).map((rm) => {
             const count = ws.agents.filter((a) => a.roomId === rm.id && !a.archived).length;
             const active = selectedRoomId === rm.id;
             const running = live.activeRoomIds.includes(rm.id) || (activeReplayFrame && activeReplayFrame.activeRoomIds.includes(rm.id));
             return `
-              <button type="button" class="nv-map-btn ${active ? 'is-active' : ''} ${running ? 'is-running' : ''}" data-s3d-room="${esc(rm.id)}">
-                <span class="nv-dot" style="background:${esc(rm.accentColor || '#0d9488')}"></span>
-                <span>${esc(pick(rm.title, lang))}</span>
-                <span class="nv-num nv-muted">${count}</span>
-              </button>
+              <div class="nv-rail-room ${active ? 'is-active' : ''} ${running ? 'is-live' : ''}">
+                <button type="button" class="nv-rail-room-main" data-s3d-room="${esc(rm.id)}">
+                  <span class="nv-rail-accent" style="background:${esc(rm.accentColor || '#0d9488')}"></span>
+                  <span class="nv-rail-copy">
+                    <strong>${esc(pick(rm.title, lang))}</strong>
+                    <span>${count} ${tr('نفر', 'people')}</span>
+                  </span>
+                  ${running ? '<span class="nv-live-pip" aria-hidden="true"></span>' : ''}
+                </button>
+                ${active ? `<button type="button" class="nv-rail-detail" data-s3d-act="toggle-drawer" aria-pressed="${roomDrawerOpen ? 'true' : 'false'}">${tr('جزئیات', 'Details')}</button>` : ''}
+              </div>
             `;
           }).join('')}
+        </div>
+        <div class="nv-rail-foot">
+          <div class="nv-rail-controls">
+            <span class="nv-kicker">${tr('دوربین', 'Camera')}</span>
+            <div class="nv-seg" role="group" aria-label="${tr('دوربین', 'Camera')}">
+              ${CAMERAS.map((c) => `<button type="button" class="nv-seg-btn ${studioCam === c.id ? 'is-on' : ''}" data-s3d-cam="${c.id}" aria-pressed="${studioCam === c.id ? 'true' : 'false'}">${tr(c.fa, c.en)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="nv-rail-controls">
+            <span class="nv-kicker">${tr('نور', 'Light')}</span>
+            <div class="nv-swatches" role="group" aria-label="${tr('نور', 'Light')}">
+              ${ATMOSPHERES.map((a) => `<button type="button" class="nv-swatch ${studioAtm === a.id ? 'is-on' : ''}" data-s3d-atm="${a.id}" style="--swatch:${a.swatch}" aria-pressed="${studioAtm === a.id ? 'true' : 'false'}" title="${esc(tr(a.fa, a.en))}"><span class="sr-only">${esc(tr(a.fa, a.en))}</span></button>`).join('')}
+            </div>
+          </div>
+          <button type="button" class="nv-btn nv-btn-sm nv-btn-ghost nv-rail-add" data-s3d-act="add-room">+ ${tr('اتاق جدید', 'Add Room')}</button>
         </div>
       `;
 
@@ -461,23 +524,20 @@
                 <label class="nv-block-label">${tr('نام اتاق', 'Room Name')}
                   <input name="title" value="${esc(pick(rm.title, lang))}" required />
                 </label>
-                <div class="nv-form-grid-2">
-                  <label>${tr('رنگ هویت', 'Accent Color')}<input name="accentColor" type="color" value="${esc(rm.accentColor || '#0d9488')}" /></label>
-                  <label>${tr('تم اتاق', 'Room Theme')}
-                    <select name="theme">
-                      ${['teal', 'sky', 'indigo', 'emerald', 'amber', 'rose'].map((t) => `<option value="${t}" ${rm.theme === t ? 'selected' : ''}>${t}</option>`).join('')}
-                    </select>
-                  </label>
-                  <label>${tr('چیدمان مبلمان', 'Furniture Preset')}
-                    <select name="furniturePreset">
-                      ${['studio', 'lab', 'executive', 'minimal'].map((p) => `<option value="${p}" ${rm.furniturePreset === p ? 'selected' : ''}>${p}</option>`).join('')}
-                    </select>
-                  </label>
-                  <label>${tr('نور اتاق', 'Lighting Preset')}
-                    <select name="lightingPreset">
-                      ${['crisp', 'warm', 'focused', 'ambient'].map((p) => `<option value="${p}" ${rm.lightingPreset === p ? 'selected' : ''}>${p}</option>`).join('')}
-                    </select>
-                  </label>
+                <label class="nv-block-label">${tr('رنگ هویت', 'Accent Color')}
+                  <input name="accentColor" type="color" value="${esc(rm.accentColor || '#0d9488')}" />
+                </label>
+                <div class="nv-field">
+                  <span class="nv-kicker">${tr('تم اتاق', 'Room Theme')}</span>
+                  ${choiceTiles('theme', ROOM_THEMES, rm.theme || 'teal')}
+                </div>
+                <div class="nv-field">
+                  <span class="nv-kicker">${tr('چیدمان', 'Layout')}</span>
+                  ${choiceTiles('furniturePreset', FURNITURE, rm.furniturePreset || 'studio')}
+                </div>
+                <div class="nv-field">
+                  <span class="nv-kicker">${tr('نور اتاق', 'Room Light')}</span>
+                  ${choiceTiles('lightingPreset', ROOM_LIGHTS, rm.lightingPreset || 'crisp')}
                 </div>
                 <button type="submit" class="nv-btn nv-btn-primary nv-btn-sm">${tr('ذخیره شخصی‌سازی اتاق', 'Save Room Customization')}</button>
               </form>
@@ -521,15 +581,11 @@
                 <div class="nv-modal-body nv-stack">
                   <label class="nv-block-label">${tr('نام اتاق', 'Room Name')}<input name="title" required placeholder="${tr('مثلاً: دپارتمان حقوقی و تطبیق', 'e.g. Legal & Compliance')}" /></label>
                   <label class="nv-block-label">${tr('مأموریت اتاق', 'Department Role')}<input name="role" placeholder="${tr('بررسی قراردادها و ریسک محصول', 'Contract audits & launch compliance')}" /></label>
-                  <div class="nv-form-grid-2">
-                    <label>${tr('تم رنگ', 'Color Theme')}
-                      <select name="theme">
-                        <option value="teal">Teal</option><option value="sky">Sky</option><option value="indigo">Indigo</option>
-                        <option value="emerald">Emerald</option><option value="amber">Amber</option><option value="rose">Rose</option>
-                      </select>
-                    </label>
-                    <label>${tr('رنگ هویت', 'Accent Color')}<input name="accentColor" type="color" value="#0d9488" /></label>
+                  <div class="nv-field">
+                    <span class="nv-kicker">${tr('تم رنگ', 'Color Theme')}</span>
+                    ${choiceTiles('theme', ROOM_THEMES, 'teal')}
                   </div>
+                  <label class="nv-block-label">${tr('رنگ هویت', 'Accent Color')}<input name="accentColor" type="color" value="#0d9488" /></label>
                 </div>
                 <div class="nv-modal-foot">
                   <button type="button" class="nv-btn nv-btn-ghost" data-s3d-act="close-add-room">${tr('انصراف', 'Cancel')}</button>
@@ -550,18 +606,58 @@
     function bindStudio3DEvents() {
       const lang = getLang();
       const ws = store.getActiveWorkspace();
-      const wfSel = document.getElementById('s3d-wf-sel');
-      if (wfSel) wfSel.addEventListener('change', () => { store.setActiveWorkflow(wfSel.value); syncCampus(true); renderStudio3DHud(); });
-      const camSel = document.getElementById('s3d-cam-sel');
-      if (camSel) camSel.addEventListener('change', () => { if (campus && campus.setCameraPreset) campus.setCameraPreset(camSel.value); });
-      const atmSel = document.getElementById('s3d-atm-sel');
-      if (atmSel) atmSel.addEventListener('change', () => { if (campus && campus.setAtmosphere) campus.setAtmosphere(atmSel.value); });
 
       document.querySelectorAll('[data-s3d-room]').forEach((b) => {
         b.addEventListener('click', () => {
           selectedRoomId = b.dataset.s3dRoom;
+          studioCam = '';
+          selectedConduit = null;
           if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
           renderStudio3DHud();
+        });
+        b.addEventListener('dblclick', () => {
+          selectedRoomId = b.dataset.s3dRoom;
+          studioCam = '';
+          roomDrawerOpen = true;
+          if (campus && campus.focusRoom) campus.focusRoom(selectedRoomId);
+          renderStudio3DHud();
+        });
+      });
+      document.querySelectorAll('[data-s3d-cam]').forEach((b) => {
+        b.addEventListener('click', () => {
+          studioCam = b.dataset.s3dCam;
+          selectedRoomId = null;
+          roomDrawerOpen = false;
+          if (campus && campus.setCameraPreset) campus.setCameraPreset(studioCam);
+          renderStudio3DHud();
+        });
+      });
+      document.querySelectorAll('[data-s3d-atm]').forEach((b) => {
+        b.addEventListener('click', () => {
+          studioAtm = b.dataset.s3dAtm;
+          if (campus && campus.setAtmosphere) campus.setAtmosphere(studioAtm);
+          renderStudio3DHud();
+        });
+      });
+      document.querySelectorAll('[data-s3d-wf]').forEach((b) => {
+        b.addEventListener('click', () => {
+          railMenuOpen = false;
+          store.setActiveWorkflow(b.dataset.s3dWf);
+          syncCampus(true);
+          renderStudio3DHud();
+        });
+      });
+      document.querySelectorAll('[data-tile]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const field = btn.dataset.tile;
+          const form = btn.closest('form');
+          const hidden = form?.querySelector(`input[name="${field}"]`);
+          if (hidden) hidden.value = btn.dataset.value;
+          btn.parentElement?.querySelectorAll(`[data-tile="${field}"]`).forEach((peer) => {
+            const on = peer === btn;
+            peer.classList.toggle('is-on', on);
+            peer.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
         });
       });
       document.querySelectorAll('[data-s3d-open-agent]').forEach((b) => {
@@ -571,16 +667,11 @@
         el.addEventListener('click', (e) => {
           const act = el.dataset.s3dAct;
           if (act === 'close-add-room' && e.target !== el && el.tagName !== 'BUTTON') return;
-          if (act === 'run') {
-            exec.start();
-            showToast(tr('اجرای چندایجنتی در دفتر سه‌بعدی آغاز شد', 'Multi-agent execution started in 3D Office'));
-          } else if (act === 'stop') {
+          if (act === 'stop') {
             exec.stop();
             showToast(tr('اجرا متوقف شد', 'Execution stopped'));
-          } else if (act === 'overview') {
-            selectedRoomId = null;
-            roomDrawerOpen = false;
-            if (campus && campus.focusOverview) campus.focusOverview();
+          } else if (act === 'toggle-wf') {
+            railMenuOpen = !railMenuOpen;
           } else if (act === 'toggle-drawer') {
             roomDrawerOpen = !roomDrawerOpen;
           } else if (act === 'close-drawer') {
@@ -647,6 +738,7 @@
           store.createAgent({ roomId: rm.id, name: L(`مسئول ${title}`, `${title} Lead`), jobTitle: L('متخصص دپارتمان', 'Department Specialist') });
           showAddRoomModal = false;
           selectedRoomId = rm.id;
+          studioCam = '';
           syncCampus(true);
           if (campus && campus.focusRoom) campus.focusRoom(rm.id);
           showToast(tr('اتاق جدید به دفتر سه‌بعدی اضافه شد', 'New room added to 3D Office'));
@@ -865,7 +957,7 @@
         entries.push({ kind: tr('کارمند AI', 'Agent'), title: `${pick(ag.name, lang)} — ${pick(ag.jobTitle, lang)}`, action: () => { navigate('employees'); openAgentDrawer(ag.id); } });
       });
       (ws?.rooms || []).forEach((rm) => {
-        entries.push({ kind: tr('اتاق 3D', 'Room'), title: pick(rm.title, lang), action: () => { navigate('studio3d'); selectedRoomId = rm.id; campus && campus.focusRoom && campus.focusRoom(rm.id); renderStudio3DHud(); } });
+        entries.push({ kind: tr('اتاق 3D', 'Room'), title: pick(rm.title, lang), action: () => { navigate('studio3d'); selectedRoomId = rm.id; studioCam = ''; campus && campus.focusRoom && campus.focusRoom(rm.id); renderStudio3DHud(); } });
       });
       (ws?.workflows || []).forEach((wf) => {
         entries.push({ kind: tr('ورک‌فلو', 'Workflow'), title: pick(wf.name, lang), action: () => { store.setActiveWorkflow(wf.id); navigate('canvas'); } });

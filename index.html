@@ -103,14 +103,13 @@
         <section id="view-overview" class="view-panel" data-active="false" aria-label="Workspace Overview"></section>
         <section id="view-manager" class="view-panel" data-active="false" aria-label="Central AI Manager"></section>
         <section id="view-studio3d" class="view-panel" data-active="true" aria-label="3D AI Office">
-          <div id="studio-hud-top" class="nv-hud-top"></div>
-          <div class="nv-studio-wrap">
+          <div class="nv-studio-wrap" data-inspector="false">
             <div id="campus-viewport" data-testid="campus-viewport" aria-label="3D Multi-Room AI Office Viewport"></div>
             <div id="labels-layer"></div>
             <div id="studio-hover-tip" class="nv-hover-tip" hidden></div>
+            <aside id="studio-rail" class="nv-studio-rail" aria-label="Studio rooms"></aside>
             <div id="studio-conduit-card" class="nv-conduit-card" hidden></div>
-            <div id="studio-hud-bottom" class="nv-hud-bottom"></div>
-            <aside id="studio-room-drawer" class="nv-side-drawer" hidden aria-label="Room Details"></aside>
+            <aside id="studio-room-drawer" class="nv-room-card" hidden aria-label="Room Details"></aside>
             <div id="studio-add-room-modal" hidden></div>
           </div>
         </section>
