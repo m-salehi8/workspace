@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="assets/assistant.webp" />
+  <title>دفتر سه‌بعدی سازمان</title>
+  <meta name="description" content="استودیو نوا — پلتفرم اتاق‌های کار چندایجنتی، ورک‌فلوهای هوشمند و استودیو سه‌بعدی تیم" />
+  <meta property="og:title" content="دفتر سه‌بعدی سازمان" />
+  <meta property="og:description" content="استودیو نوا — پلتفرم اتاق‌های کار چندایجنتی، ورک‌فلوهای هوشمند و استودیو سه‌بعدی تیم" />
+  <link rel="stylesheet" href="platform.css" />
+</head>
+<body data-mobile-nav="false">
+  <div class="app-shell">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Primary SaaS Navigation Sidebar -->
+    <aside class="sidebar" aria-label="ناوبری اصلی پلتفرم">
+      <div class="sidebar-top">
+        <button type="button" id="btn-workspace-switcher" class="workspace-btn" aria-expanded="false">
+          <span class="workspace-brand">
+            <span class="workspace-logo" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span class="workspace-meta">
+              <span id="sidebar-ws-name" class="workspace-name">تیم محصول نوا</span>
+              <span id="sidebar-ws-plan" class="workspace-plan">طرح حرفه‌ای سازمانی</span>
+            </span>
+          </span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="workspace-menu" class="workspace-menu" hidden></div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="بخش‌های فضای کاری">
+        <button type="button" class="nav-item" data-nav="overview" aria-current="page">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>نمای کلی</span>
+          </span>
+        </button>
+        <button type="button" class="nav-item" data-nav="studio3d">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>
+            <span>استودیو سه‌بعدی</span>
+          </span>
+        </button>
+        <button type="button" class="nav-item" data-nav="canvas">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M9 7h6"/><path d="M12 7v7"/></svg>
+            <span>بوم ورک‌فلو</span>
+          </span>
+        </button>
+        <button type="button" class="nav-item" data-nav="chat">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>گفت‌وگو با اتاق‌ها</span>
+          </span>
+        </button>
+        <button type="button" class="nav-item" data-nav="runs">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>کارتابل و تاریخچه</span>
+          </span>
+          <span id="nav-pending-count" class="nav-count tabular">۳</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="library">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>پایگاه دانش و ابزارها</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-workflows">
+        <div class="nav-section-label">ورک‌فلوهای فعال</div>
+        <div id="sidebar-workflows-list"></div>
+      </div>
+
+      <div class="sidebar-foot">
+        <button type="button" id="btn-open-palette-side" class="sidebar-link">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span>جست‌وجوی سریع</span>
+          </span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="sidebar-link" href="desk.html?demo=office">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+            <span>میز کار دوبعدی</span>
+          </span>
+        </a>
+        <button type="button" id="btn-open-settings" class="user-profile-btn">
+          <span id="sidebar-user-avatar" class="user-avatar">مر</span>
+          <span class="user-info">
+            <span id="sidebar-user-name" class="user-name">مهدی رضایی</span>
+            <span id="sidebar-user-role" class="user-role">مدیر محصول</span>
+          </span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button type="button" id="btn-mobile-nav" class="mobile-menu-btn" aria-label="باز کردن منو">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumbs" aria-label="مسیر فعلی">
+            <span id="bc-org">تیم محصول نوا</span>
+            <span aria-hidden="true">/</span>
+            <span id="bc-section" class="breadcrumb-current">نمای کلی</span>
+            <span id="bc-sub-sep" aria-hidden="true" hidden>/</span>
+            <span id="bc-sub" hidden></span>
+          </div>
+        </div>
+
+        <button type="button" id="btn-open-palette" class="topbar-search" aria-label="جست‌وجوی سراسری">
+          <span class="topbar-search-label">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span>جست‌وجو در اتاق‌ها، ورک‌فلوها و اسناد...</span>
+          </span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-run-workflow" class="btn-primary" data-running="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+            <span id="btn-run-label">اجرای ورک‌فلو</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage">
+        <!-- 1. Overview Dashboard -->
+        <section id="view-overview" class="view-panel" data-active="true" aria-label="نمای کلی فضای کاری">
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">نمای کلی فضای کاری</h1>
+                <p id="overview-subtitle" class="page-sub">مدیریت اتاق‌های کار چندایجنتی، صف تأیید خروجی‌ها و وضعیت اجرای ورک‌فلوهای تیم</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-overview-studio" class="btn-secondary">ورود به استودیو سه‌بعدی</button>
+                <button type="button" id="btn-overview-add-room" class="btn-secondary">+ اتاق کار جدید</button>
+              </div>
+            </div>
+
+            <form id="quick-launch-form" class="quick-launch">
+              <select id="quick-wf-select" class="select" aria-label="انتخاب ورک‌فلو"></select>
+              <input id="quick-brief-input" class="input" type="text" maxlength="160" placeholder="موضوع یا هدف جدید بنویسید تا اتاق‌های کار به‌صورت خودکار اجرا شوند..." />
+              <button type="submit" class="btn-primary">شروع اجرای ورک‌فلو</button>
+            </form>
+
+            <div id="overview-kpis" class="kpi-strip"></div>
+
+            <div class="overview-grid">
+              <div class="section-block">
+                <div class="section-head">
+                  <h2 class="section-title">کارتابل تأیید و بازبینی</h2>
+                  <button type="button" class="btn-ghost btn-sm" data-jump="runs">مشاهده همه اجراها</button>
+                </div>
+                <div id="overview-approvals" class="list-surface"></div>
+
+                <div class="section-head" style="margin-top:12px;">
+                  <h2 class="section-title">اجراهای اخیر ورک‌فلو</h2>
+                </div>
+                <div class="data-table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>موضوع اجرا</th>
+                        <th>ورک‌فلو</th>
+                        <th>وضعیت</th>
+                        <th>زمان</th>
+                      </tr>
+                    </thead>
+                    <tbody id="overview-runs-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-head">
+                  <h2 class="section-title">اتاق‌های کار ورک‌فلو فعال</h2>
+                  <button type="button" class="btn-ghost btn-sm" data-jump="studio3d">نمای سه‌بعدی</button>
+                </div>
+                <div id="overview-rooms" class="list-surface"></div>
+
+                <div class="section-head" style="margin-top:12px;">
+                  <h2 class="section-title">اسناد متصل به اتاق‌ها</h2>
+                  <button type="button" class="btn-ghost btn-sm" data-jump="library">مدیریت اسناد</button>
+                </div>
+                <div id="overview-docs" class="list-surface"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 3D Multi-Room Architectural Studio -->
+        <section id="view-studio3d" class="view-panel studio-view" data-active="false" aria-label="استودیو سه‌بعدی اتاق‌های کار">
+          <div class="studio-toolbar">
+            <div class="studio-toolbar-group">
+              <select id="studio-wf-select" class="select" style="width:auto;min-width:185px;height:34px;padding:0 10px;" aria-label="ورک‌فلو فعال"></select>
+              <input id="studio-brief-input" class="studio-brief-input" type="text" maxlength="160" aria-label="موضوع ورک‌فلو" placeholder="موضوع ورک‌فلو..." />
+            </div>
+            <div class="studio-toolbar-group">
+              <button type="button" id="btn-connect-mode" class="btn-secondary btn-sm" aria-pressed="false">اتصال اتاق‌ها</button>
+              <button type="button" id="btn-open-add-room" class="btn-secondary btn-sm">+ اتاق جدید</button>
+              <button type="button" id="btn-fit-camera" class="icon-btn" title="نمای کلی از بالا" aria-label="نمای کلی از بالا">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+              </button>
+              <button type="button" id="btn-zoom-in" class="icon-btn" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی">+</button>
+              <button type="button" id="btn-zoom-out" class="icon-btn" title="کوچک‌نمایی" aria-label="کوچک‌نمایی">−</button>
+            </div>
+          </div>
+
+          <div class="studio-body">
+            <div class="studio-canvas-wrap">
+              <div id="campus-viewport" aria-label="فضای سه‌بعدی اتاق‌های کار و ورک‌فلو"></div>
+              <div id="labels-layer"></div>
+              <div id="studio-context-banner" class="studio-banner" hidden></div>
+              <div id="studio-stage-bar" class="studio-stage-bar" aria-label="مراحل اتصال اتاق‌ها"></div>
+            </div>
+
+            <!-- Docked Room Inspector Drawer -->
+            <aside id="room-inspector" class="studio-drawer" hidden aria-label="جزئیات اتاق کار">
+              <div class="drawer-head">
+                <div>
+                  <h2 id="inspector-title" class="drawer-title">اتاق کار</h2>
+                  <p id="inspector-meta" class="drawer-sub"></p>
+                </div>
+                <button type="button" id="btn-close-inspector" class="icon-btn" aria-label="بستن پنل اتاق">×</button>
+              </div>
+              <div class="drawer-tabs" role="tablist">
+                <button type="button" data-tab="tools" aria-pressed="true">بات‌های ابزار</button>
+                <button type="button" data-tab="connections" aria-pressed="false">اتصالات</button>
+                <button type="button" data-tab="outputs" aria-pressed="false">خروجی‌ها</button>
+              </div>
+              <div id="inspector-body" class="drawer-body"></div>
+              <div class="drawer-foot">
+                <button type="button" id="btn-inspector-chat" class="btn-primary btn-sm" style="flex:1;">گفت‌وگو با این اتاق</button>
+                <button type="button" id="btn-back-overview" class="btn-secondary btn-sm">نمای کلی</button>
+              </div>
+            </aside>
+
+            <!-- Docked Live Run Progress Drawer -->
+            <aside id="run-panel" class="studio-drawer" hidden aria-label="گزارش زنده اجرای ورک‌فلو">
+              <div class="drawer-head">
+                <div>
+                  <h2 id="run-panel-title" class="drawer-title">اجرای زنده ورک‌فلو</h2>
+                  <p id="run-panel-meta" class="drawer-sub"></p>
+                </div>
+                <button type="button" id="btn-close-run" class="icon-btn" aria-label="بستن گزارش اجرا">×</button>
+              </div>
+              <div style="padding:10px 16px 0;">
+                <div class="progress-track"><div id="run-progress-fill" class="progress-fill" style="width:0%"></div></div>
+              </div>
+              <div id="run-panel-body" class="drawer-body"></div>
+              <div class="drawer-foot">
+                <button type="button" id="btn-open-run-archive" class="btn-primary btn-sm" style="flex:1;">باز کردن در کارتابل</button>
+                <button type="button" id="btn-copy-all" class="btn-secondary btn-sm">کپی خروجی</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. 2D Workflow Blueprint Canvas -->
+        <section id="view-canvas" class="view-panel canvas-view" data-active="false" aria-label="بوم گره‌ها و اتصالات ورک‌فلو">
+          <div class="studio-toolbar">
+            <div class="studio-toolbar-group">
+              <strong id="canvas-title" style="font-size:14px;">نقشه گره‌های ورک‌فلو</strong>
+              <span id="canvas-subtitle" class="meta-inline"></span>
+            </div>
+            <div class="studio-toolbar-group">
+              <button type="button" id="btn-canvas-connect" class="btn-secondary btn-sm" aria-pressed="false">اتصال دو اتاق</button>
+              <button type="button" id="btn-canvas-add-room" class="btn-secondary btn-sm">+ اتاق جدید</button>
+              <button type="button" id="btn-canvas-to-3d" class="btn-ghost btn-sm">مشاهده در استودیو سه‌بعدی</button>
+            </div>
+          </div>
+          <div class="canvas-board-wrap">
+            <div id="graph-board" class="graph-board">
+              <svg class="graph-svg" id="graph-svg" aria-hidden="true"></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Agent Room Chat -->
+        <section id="view-chat" class="view-panel" data-active="false" style="overflow:hidden;" aria-label="گفت‌وگو با اتاق‌های کار">
+          <div class="chat-layout">
+            <aside class="chat-rooms-pane" aria-label="فهرست اتاق‌های گفت‌وگو">
+              <div class="chat-rooms-head">اتاق‌های کار</div>
+              <div id="chat-rooms-list"></div>
+            </aside>
+            <div class="chat-main-pane">
+              <div class="chat-header">
+                <div>
+                  <div id="chat-active-title" style="font-size:15px;font-weight:700;">اتاق پژوهش و کشف</div>
+                  <div id="chat-active-role" class="meta-inline"></div>
+                </div>
+                <button type="button" id="btn-chat-open-3d" class="btn-secondary btn-sm">نمایش اتاق در سه‌بعدی</button>
+              </div>
+              <div id="chat-messages" class="chat-messages"></div>
+              <form id="chat-form" class="chat-composer">
+                <div class="chat-composer-controls">
+                  <select id="chat-tool-select" class="select" style="width:auto;min-width:180px;height:32px;padding:0 10px;font-size:12.5px;" aria-label="انتخاب بات ابزار"></select>
+                  <select id="chat-doc-select" class="select" style="width:auto;min-width:190px;height:32px;padding:0 10px;font-size:12.5px;" aria-label="پیوست سند از پایگاه دانش"></select>
+                </div>
+                <div class="chat-composer-row">
+                  <input id="chat-input" class="input" type="text" maxlength="300" placeholder="درخواست خود را برای این اتاق کار بنویسید..." />
+                  <button type="submit" class="btn-primary">ارسال</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Runs, Deliverables & Approvals -->
+        <section id="view-runs" class="view-panel" data-active="false" style="overflow:hidden;" aria-label="کارتابل تأیید و تاریخچه اجراها">
+          <div class="split-view">
+            <aside class="split-list-pane">
+              <div class="split-list-head">
+                <input id="runs-search" class="input" type="search" placeholder="جست‌وجو در اجراها و موضوع‌ها..." aria-label="جست‌وجوی اجراها" />
+                <div class="segmented" role="group" aria-label="فیلتر وضعیت اجراها">
+                  <button type="button" data-run-filter="all" aria-pressed="true">همه</button>
+                  <button type="button" data-run-filter="pending_review" aria-pressed="false">در انتظار تأیید</button>
+                  <button type="button" data-run-filter="approved" aria-pressed="false">تأییدشده</button>
+                  <button type="button" data-run-filter="needs_revision" aria-pressed="false">نیازمند اصلاح</button>
+                </div>
+              </div>
+              <div id="runs-list" class="split-list-body"></div>
+            </aside>
+            <div id="run-detail" class="split-detail-pane"></div>
+          </div>
+        </section>
+
+        <!-- 6. Knowledge Base & Tool-Bot Catalog -->
+        <section id="view-library" class="view-panel" data-active="false" aria-label="پایگاه دانش و کتابخانه ابزارها">
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">پایگاه دانش و کتابخانه ابزارها</h1>
+                <p class="page-sub">اسناد مرجع سازمان را به اتاق‌های کار متصل کنید و بات‌های ابزار جدید به اتاق‌ها بیفزایید</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div class="segmented" role="group" aria-label="بخش کتابخانه">
+                  <button type="button" data-lib-tab="docs" aria-pressed="true">اسناد پایگاه دانش</button>
+                  <button type="button" data-lib-tab="tools" aria-pressed="false">کتابخانه بات‌های ابزار</button>
+                </div>
+                <button type="button" id="btn-open-add-doc" class="btn-primary btn-sm">+ افزودن سند</button>
+              </div>
+            </div>
+            <div id="library-content"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add New Agent Room Dialog -->
+  <dialog id="add-room-dialog" class="app-dialog" aria-labelledby="add-room-title">
+    <div class="dialog-head">
+      <h2 id="add-room-title">افزودن اتاق کار جدید</h2>
+      <button type="button" id="btn-close-add-room" class="icon-btn" aria-label="بستن">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="new-room-from">اتصال ورودی از اتاق قبلی</label>
+        <select id="new-room-from" class="select"></select>
+      </div>
+      <div class="field">
+        <label>قالب‌های آماده اتاق کار</label>
+        <div id="room-templates" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"></div>
+      </div>
+      <form id="add-room-form" style="display:flex;flex-direction:column;gap:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <div class="field">
+          <label for="new-room-title">یا ساخت اتاق سفارشی — نام اتاق</label>
+          <input id="new-room-title" class="input" type="text" maxlength="28" placeholder="مثلاً: اتاق تحلیل رقبا" />
+        </div>
+        <div class="field">
+          <label for="new-room-role">نقش ایجنت این اتاق</label>
+          <input id="new-room-role" class="input" type="text" maxlength="44" placeholder="مثلاً: پایش مستمر بازار و مقایسه ویژگی‌ها" />
+        </div>
+        <div class="field">
+          <label for="new-room-theme">رنگ هویت اتاق</label>
+          <select id="new-room-theme" class="select"></select>
+        </div>
+        <div id="add-room-error" style="color:var(--danger);font-size:12.5px;" aria-live="polite"></div>
+        <div class="dialog-foot" style="margin:6px -18px -18px;">
+          <button type="button" id="btn-cancel-add-room" class="btn-secondary btn-sm">انصراف</button>
+          <button type="submit" class="btn-primary btn-sm">ساخت اتاق کار</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Add Knowledge Document Dialog -->
+  <dialog id="add-doc-dialog" class="app-dialog" aria-labelledby="add-doc-title">
+    <div class="dialog-head">
+      <h2 id="add-doc-title">افزودن سند به پایگاه دانش</h2>
+      <button type="button" id="btn-close-add-doc" class="icon-btn" aria-label="بستن">×</button>
+    </div>
+    <form id="add-doc-form">
+      <div class="dialog-body">
+        <div class="field">
+          <label for="doc-title-input">عنوان سند</label>
+          <input id="doc-title-input" class="input" type="text" maxlength="70" placeholder="مثلاً: گزارش مصاحبه مشتریان سازمانی.md" required />
+        </div>
+        <div class="field">
+          <label for="doc-type-input">نوع سند</label>
+          <select id="doc-type-input" class="select">
+            <option value="سند راهبردی">سند راهبردی</option>
+            <option value="داده پژوهش">داده پژوهش</option>
+            <option value="راهنمای برند">راهنمای برند</option>
+            <option value="گزارش عددی">گزارش عددی</option>
+            <option value="یادداشت پروژه">یادداشت پروژه</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="doc-content-input">محتوای سند (در دسترس اتاق‌های کار انتخاب‌شده)</label>
+          <textarea id="doc-content-input" class="textarea" placeholder="متن، خلاصه داده‌ها یا دستورالعمل‌های پروژه را بنویسید..." required></textarea>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" id="btn-cancel-add-doc" class="btn-secondary btn-sm">انصراف</button>
+        <button type="submit" class="btn-primary btn-sm">ذخیره در پایگاه دانش</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Global Command Palette Dialog (Ctrl+K) -->
+  <dialog id="palette-dialog" class="app-dialog" aria-label="جست‌وجوی سریع">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--border);">
+      <input id="palette-input" class="input" type="search" placeholder="جست‌وجو در اتاق‌ها، بخش‌ها، ورک‌فلوها و اسناد..." />
+    </div>
+    <div id="palette-list" class="palette-list"></div>
+  </dialog>
+
+  <!-- Workspace Settings Dialog -->
+  <dialog id="settings-dialog" class="app-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h2 id="settings-title">تنظیمات فضای کاری</h2>
+      <button type="button" id="btn-close-settings" class="icon-btn" aria-label="بستن">×</button>
+    </div>
+    <form id="settings-form">
+      <div class="dialog-body">
+        <div class="field">
+          <label for="set-org-name">نام فضای کاری</label>
+          <input id="set-org-name" class="input" type="text" maxlength="40" />
+        </div>
+        <div class="field">
+          <label for="set-user-name">نام کاربر</label>
+          <input id="set-user-name" class="input" type="text" maxlength="40" />
+        </div>
+        <div class="field">
+          <label for="set-user-role">سمت</label>
+          <input id="set-user-role" class="input" type="text" maxlength="40" />
+        </div>
+        <div class="field">
+          <label for="set-sim-speed">سرعت شبیه‌سازی اجرای اتاق‌ها</label>
+          <select id="set-sim-speed" class="select">
+            <option value="normal">واقع‌گرایانه (نمایش کامل جریان داده‌ها)</option>
+            <option value="fast">سریع (برای تست فوری خروجی‌ها)</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:6px;">
+          <div>
+            <div style="font-size:13px;font-weight:600;">دروازه تأیید انسانی قبل از نهایی‌شدن</div>
+            <div style="font-size:12px;color:var(--ink-muted);">اجراهای جدید با وضعیت «در انتظار تأیید» وارد کارتابل می‌شوند</div>
+          </div>
+          <button type="button" id="set-approval-gate" class="switch" role="switch" aria-checked="true" aria-label="تأیید انسانی"></button>
+        </div>
+      </div>
+      <div class="dialog-foot" style="justify-content:space-between;">
+        <button type="button" id="btn-reset-demo" class="btn-ghost btn-sm" style="color:var(--danger);">بازنشانی داده‌های نمونه</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btn-cancel-settings" class="btn-secondary btn-sm">انصراف</button>
+          <button type="submit" class="btn-primary btn-sm">ذخیره تغییرات</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" data-open="false"></div>
+
+  <script src="assets/scene.js"></script>
+  <script src="workflow-engine.js"></script>
+  <script src="platform-store.js"></script>
+  <script src="campus3d.js"></script>
+  <script src="platform-app.js"></script>
+</body>
+</html>

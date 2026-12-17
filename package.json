@@ -1,0 +1,14 @@
+{
+  "name": "nova-spatial-office",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js",
+    "lint": "node --check server.js && node --check workflow-engine.js && node --check platform-store.js && node --check platform-app.js && node --check campus3d.js && node --check campus-app.js && node --check desk-app.js && node --check catalog.js && node --check office.js && node --check room.js && node --check studio.js && node --check workspace.js && node --check launcher.js && node --check icons.js && node --check flows.js && node --check builder.js && node --check journey.js && node --check team.js && node --check chat.js && node --check nova.js && node --check programs.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
