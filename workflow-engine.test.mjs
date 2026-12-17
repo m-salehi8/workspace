@@ -74,3 +74,68 @@ test('executeTool produces deterministic Persian results and palette swatches', 
   );
   assert.match(growthOut.text, /۵۰٪/);
 });
+
+test('loadState starts completely empty on fresh storage and preserves empty workflows', () => {
+  const mem = new Map();
+  const mockStorage = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => mem.set(k, v),
+  };
+
+  const fresh = engine.loadState(mockStorage);
+  assert.deepEqual(fresh.workflows, []);
+  assert.equal(fresh.activeWorkflowId, null);
+
+  engine.saveState(fresh, mockStorage);
+  const reloadedEmpty = engine.loadState(mockStorage);
+  assert.deepEqual(reloadedEmpty.workflows, []);
+  assert.equal(reloadedEmpty.activeWorkflowId, null);
+});
+
+test('createWorkflow, empty-bot room creation on explicit slot, and zero-deletion work cleanly', () => {
+  const st0 = engine.createEmptyState();
+  const createdWf = engine.createWorkflow(st0, {
+    name: 'کمپین سفارشی',
+    brief: 'تست ساخت از صفر',
+    workspaceId: 'ws-1',
+  });
+  assert.equal(createdWf.ok, true);
+  assert.equal(createdWf.state.workflows.length, 1);
+  assert.equal(createdWf.workflow.workspaceId, 'ws-1');
+  assert.deepEqual(createdWf.workflow.rooms, []);
+
+  const roomRes = engine.addRoomToWorkflow(createdWf.workflow, {
+    title: 'اتاق اول',
+    role: 'نقش سفارشی',
+    theme: 'sky',
+    slot: 4,
+    tools: [],
+  });
+  assert.equal(roomRes.ok, true);
+  assert.equal(roomRes.workflow.rooms.length, 1);
+  assert.equal(roomRes.workflow.rooms[0].slot, 4);
+  assert.deepEqual(roomRes.workflow.rooms[0].tools, []);
+
+  const botAdded = engine.addToolBotToRoom(roomRes.workflow, roomRes.roomId, {
+    name: 'بات آزمایشی',
+    desc: 'توضیح بات',
+    accessory: 'beret',
+    kind: 'custom',
+  });
+  assert.equal(botAdded.ok, true);
+  assert.equal(botAdded.workflow.rooms[0].tools.length, 1);
+
+  const botRemoved = engine.removeToolBotFromRoom(botAdded.workflow, roomRes.roomId, botAdded.toolId);
+  assert.equal(botRemoved.ok, true);
+  assert.deepEqual(botRemoved.workflow.rooms[0].tools, []);
+
+  const roomRemoved = engine.removeRoomFromWorkflow(botRemoved.workflow, roomRes.roomId);
+  assert.equal(roomRemoved.ok, true);
+  assert.deepEqual(roomRemoved.workflow.rooms, []);
+
+  const wfDeleted = engine.deleteWorkflow(createdWf.state, createdWf.workflow.id);
+  assert.equal(wfDeleted.ok, true);
+  assert.deepEqual(wfDeleted.state.workflows, []);
+  assert.equal(wfDeleted.state.activeWorkflowId, null);
+});
+

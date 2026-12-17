@@ -77,3 +77,53 @@ test('recordCompletedRun respects requireApprovalGate and formats clean Markdown
   assert.ok(metrics.workflowsCount >= 2);
   assert.ok(metrics.pendingReviewsCount >= 1);
 });
+
+test('loadPlatformState starts empty on clean storage and supports workspace CRUD with isolation', () => {
+  const mem = new Map();
+  const mockStorage = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => mem.set(k, v),
+  };
+
+  const fresh = store.loadPlatformState(mockStorage);
+  assert.deepEqual(fresh.workspaces, []);
+  assert.equal(fresh.activeWorkspaceId, null);
+  assert.deepEqual(fresh.runs, []);
+  assert.deepEqual(fresh.knowledgeDocs, []);
+
+  const ws1 = store.createWorkspace(fresh, { name: 'تیم اول', ownerName: 'سارا', ownerRole: 'طراح' });
+  assert.equal(ws1.ok, true);
+  assert.equal(ws1.state.workspaces.length, 1);
+  assert.equal(ws1.state.activeWorkspaceId, ws1.workspace.id);
+
+  let s1 = store.recordCompletedRun(ws1.state, {
+    workflowId: 'wf-1',
+    workflowName: 'ورک‌فلو ۱',
+    brief: 'تست اول',
+    wavesCount: 1,
+    roomOutputs: [],
+  });
+  const docRes = store.addKnowledgeDoc(s1, { title: 'سند ۱', type: 'بریف', content: 'متن اول', rooms: [] });
+  s1 = docRes.state;
+  assert.equal(store.getWorkspaceRuns(s1).length, 1);
+  assert.equal(store.getWorkspaceDocs(s1).length, 1);
+
+  const ws2 = store.createWorkspace(s1, { name: 'تیم دوم', ownerName: 'علی' });
+  assert.equal(ws2.ok, true);
+  assert.equal(ws2.state.workspaces.length, 2);
+  assert.equal(store.getWorkspaceRuns(ws2.state).length, 0);
+  assert.equal(store.getWorkspaceDocs(ws2.state).length, 0);
+
+  const backToWs1 = store.switchWorkspace(ws2.state, ws1.workspace.id);
+  assert.equal(backToWs1.ok, true);
+  assert.equal(store.getWorkspaceRuns(backToWs1.state).length, 1);
+  assert.equal(store.getWorkspaceDocs(backToWs1.state).length, 1);
+
+  const deleted = store.deleteWorkspace(backToWs1.state, ws1.workspace.id);
+  assert.equal(deleted.ok, true);
+  assert.equal(deleted.state.workspaces.length, 1);
+  assert.equal(deleted.state.activeWorkspaceId, ws2.workspace.id);
+  assert.equal(deleted.state.runs.length, 0);
+  assert.equal(deleted.state.knowledgeDocs.length, 0);
+});
+

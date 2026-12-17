@@ -9,14 +9,14 @@
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const ACCESSORY_LABELS = {
-    glasses: 'عینک هوشمند',
-    hexhud: 'ویزور شش‌ضلعی',
-    beret: 'برت هنری',
-    headphones: 'هدفون استودیو',
-    sprout: 'آنتن جوانه',
-    radar: 'رادار رصد',
-    stylus: 'قلم نوری',
-    star: 'تاج ستاره',
+    glasses: 'ایجنت پژوهشگر',
+    hexhud: 'ایجنت تحلیل‌گر داده',
+    beret: 'ایجنت طراح محصول',
+    headphones: 'ایجنت محتوا و ارتباطات',
+    sprout: 'ایجنت مدیر محصول',
+    radar: 'ایجنت رشد و بازار',
+    stylus: 'ایجنت معمار سیستم',
+    star: 'ایجنت راهبر تیم',
   };
 
   const ACCESSORY_ICONS = {
@@ -93,36 +93,57 @@
 
   function renderSidebar() {
     const wf = getActiveWorkflow();
-    $('workflow-nav').innerHTML = appState.workflows
-      .map(
-        (w) => `
-      <button type="button" class="sb-item" data-switch-wf="${esc(w.id)}" aria-current="${w.id === wf.id}">
+    $('workflow-nav').innerHTML = appState.workflows.length
+      ? appState.workflows
+          .map(
+            (w) => `
+      <button type="button" class="sb-item" data-switch-wf="${esc(w.id)}" aria-current="${wf && w.id === wf.id}">
         <span class="sb-item-start">
           <span class="sb-item-title">${esc(w.name)}</span>
         </span>
         <span class="sb-item-meta tabular">${engine.faNum(w.rooms.length)} اتاق</span>
       </button>`,
-      )
-      .join('');
+          )
+          .join('')
+      : '<div class="muted-line" style="padding:6px 10px;">هنوز ورک‌فلویی ساخته نشده</div>';
 
-    $('rooms-nav').innerHTML = wf.rooms
-      .map((room) => {
-        const pal = engine.THEME_PALETTES[room.theme] || engine.THEME_PALETTES.teal;
-        const activeCount = room.tools.filter((t) => t.enabled).length;
-        return `
+    $('rooms-nav').innerHTML = wf?.rooms?.length
+      ? wf.rooms
+          .map((room) => {
+            const pal = engine.THEME_PALETTES[room.theme] || engine.THEME_PALETTES.teal;
+            const activeCount = room.tools.filter((t) => t.enabled).length;
+            return `
         <button type="button" class="sb-item" data-select-room="${esc(room.id)}" aria-current="${room.id === selectedRoomId}">
           <span class="sb-item-start">
             <span class="sb-swatch" style="background:${pal.hex}"></span>
             <span class="sb-item-title">${esc(room.title)}</span>
           </span>
-          <span class="sb-item-meta tabular">${engine.faNum(activeCount)} بات</span>
+          <span class="sb-item-meta tabular">${engine.faNum(activeCount)} ایجنت</span>
         </button>`;
-      })
-      .join('');
+          })
+          .join('')
+      : '<div class="muted-line" style="padding:6px 10px;">اتاقی وجود ندارد</div>';
   }
 
   function renderHeaderAndPipeline() {
     const wf = getActiveWorkflow();
+    if (!wf) {
+      $('crumb-workflow').textContent = 'میز کار خالی';
+      $('wf-heading').textContent = 'فضای کاری خالی';
+      $('wf-summary').textContent = 'برای شروع، یک ورک‌فلو بسازید یا به طراح گرافیکی استودیو نوا بروید.';
+      $('wf-metrics').innerHTML = `
+        <span><strong>۰</strong> اتاق</span>
+        <span aria-hidden="true">·</span>
+        <span><strong>۰</strong> ایجنت</span>
+      `;
+      const briefInput = $('brief-input');
+      if (document.activeElement !== briefInput) {
+        briefInput.value = '';
+      }
+      $('pipeline-strip').innerHTML = '';
+      return;
+    }
+
     const { waves } = engine.validateWorkflowGraph(wf);
     const totalBots = wf.rooms.reduce((sum, r) => sum + r.tools.length, 0);
     const activeBots = wf.rooms.reduce((sum, r) => sum + r.tools.filter((t) => t.enabled).length, 0);
@@ -133,7 +154,7 @@
     $('wf-metrics').innerHTML = `
       <span><strong>${engine.faNum(wf.rooms.length)}</strong> اتاق</span>
       <span aria-hidden="true">·</span>
-      <span><strong>${engine.faNum(activeBots)}</strong> از ${engine.faNum(totalBots)} بات فعال</span>
+      <span><strong>${engine.faNum(activeBots)}</strong> از ${engine.faNum(totalBots)} ایجنت فعال</span>
       <span aria-hidden="true">·</span>
       <span><strong>${engine.faNum(wf.edges.length)}</strong> مسیر اتصال</span>
     `;
@@ -144,28 +165,52 @@
     }
 
     const byId = new Map(wf.rooms.map((r) => [r.id, r]));
-    $('pipeline-strip').innerHTML = waves
-      .map((wave, wi) => {
-        const chips = wave
-          .map((roomId) => {
-            const room = byId.get(roomId);
-            if (!room) return '';
-            const pal = engine.THEME_PALETTES[room.theme] || engine.THEME_PALETTES.teal;
-            const st = runState.roomStatus.get(room.id) || 'idle';
-            return `
+    $('pipeline-strip').innerHTML = waves.length
+      ? waves
+          .map((wave, wi) => {
+            const chips = wave
+              .map((roomId) => {
+                const room = byId.get(roomId);
+                if (!room) return '';
+                const pal = engine.THEME_PALETTES[room.theme] || engine.THEME_PALETTES.teal;
+                const st = runState.roomStatus.get(room.id) || 'idle';
+                return `
             <button type="button" class="pipe-node" data-select-room="${esc(room.id)}" data-selected="${room.id === selectedRoomId}" data-status="${st}">
               <span class="pipe-bar" style="background:${pal.hex}"></span>
               <span>${esc(room.title.replace('اتاق ', ''))}</span>
             </button>`;
+              })
+              .join('');
+            return `<div class="pipe-wave">${wi > 0 ? '<span class="pipe-arrow" aria-hidden="true">←</span>' : ''}${chips}</div>`;
           })
-          .join('');
-        return `<div class="pipe-wave">${wi > 0 ? '<span class="pipe-arrow" aria-hidden="true">←</span>' : ''}${chips}</div>`;
-      })
-      .join('');
+          .join('')
+      : '<div class="muted-line">اولین اتاق را اضافه کنید تا زنجیره اجرا ساخته شود.</div>';
   }
 
   function renderRoomsGrid() {
     const wf = getActiveWorkflow();
+    const grid = $('rooms-grid');
+    if (!wf) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1 / -1;">
+          <div>هنوز هیچ ورک‌فلو یا اتاق کاری ساخته نشده است.</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" class="btn-primary" data-create-first-wf>+ ساخت اولین ورک‌فلو</button>
+            <a class="btn-secondary" href="index.html">ورود به طراح گرافیکی</a>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (wf.rooms.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1 / -1;">
+          <div>این ورک‌فلو هنوز اتاقی ندارد. اولین اتاق کار خود را بسازید.</div>
+          <button type="button" class="btn-primary" data-open-add-room>+ ساخت اولین اتاق</button>
+        </div>`;
+      return;
+    }
+
     const q = searchQuery.trim().toLowerCase();
 
     const filteredRooms = wf.rooms.filter((room) => {
@@ -176,11 +221,10 @@
       return inRoom || inBot;
     });
 
-    const grid = $('rooms-grid');
     if (filteredRooms.length === 0) {
       grid.innerHTML = `
         <div class="empty-state" style="grid-column:1 / -1;">
-          <div>${roomFilter === 'active' ? 'هنوز خروجی برای هیچ اتاقی ثبت نشده است.' : 'اتاق یا بات ابزاری با این عبارت پیدا نشد.'}</div>
+          <div>${roomFilter === 'active' ? 'هنوز خروجی برای هیچ اتاقی ثبت نشده است.' : 'اتاق یا ابزاری با این عبارت پیدا نشد.'}</div>
           <button type="button" class="btn-secondary" data-clear-filter>نمایش همه اتاق‌ها</button>
         </div>`;
       return;
@@ -201,12 +245,12 @@
             return `
             <div class="bot-row" data-enabled="${tool.enabled}">
               <div class="bot-row-id">
-                <span class="bot-avatar" style="background:${pal.soft}; color:${pal.ink}">
+                <span class="bot-avatar" style="background:${pal.hex}24; color:${pal.hex}; border: 1px solid ${pal.hex}44">
                   <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">${svgPath}</svg>
                 </span>
                 <div style="min-width:0;">
                   <div class="bot-row-name">${esc(tool.name)}</div>
-                  <div class="bot-row-sub">${ACCESSORY_LABELS[tool.accessory] || 'ابزار'} · ${STATUS_TEXT[bst] || 'آماده'}</div>
+                  <div class="bot-row-sub">${ACCESSORY_LABELS[tool.accessory] || 'ایجنت'} · ${STATUS_TEXT[bst] || 'آماده'}</div>
                 </div>
               </div>
               <div class="bot-row-actions">
@@ -245,7 +289,7 @@
               <span class="status-text">${STATUS_TEXT[st] || 'آماده'}</span>
             </div>
             <div class="room-meta-line tabular">
-              <span>${engine.faNum(room.tools.filter((t) => t.enabled).length)} بات فعال</span>
+              <span>${engine.faNum(room.tools.filter((t) => t.enabled).length)} ابزار فعال</span>
               <span aria-hidden="true">·</span>
               <span>${inCount > 0 ? `${engine.faNum(inCount)} ورودی` : 'شروع ورک‌فلو'}</span>
               <span aria-hidden="true">·</span>
@@ -265,6 +309,10 @@
     });
 
     const body = $('detail-body');
+    if (!wf) {
+      body.innerHTML = `<div class="empty-state">ابتدا یک ورک‌فلو بسازید تا جزئیات اتاق‌ها نمایش داده شود.</div>`;
+      return;
+    }
 
     if (detailTab === 'outputs') {
       const pct = runState.totalWaves > 0 ? Math.round((runState.completedWaves / runState.totalWaves) * 100) : 0;
@@ -317,7 +365,7 @@
                   </div>`,
                     )
                     .join('')
-                : `<div class="muted-line">بات‌های این اتاق در حال پردازش هستند…</div>`
+                : `<div class="muted-line">ایجنت‌ها و ابزارهای این اتاق در حال پردازش هستند…</div>`
             }
           </div>`;
         })
@@ -328,7 +376,7 @@
         progressHtml +
         (blocks ||
           `<div class="empty-state">
-            <div>هنوز هیچ بات یا ورک‌فلویی اجرا نشده است.</div>
+            <div>هنوز هیچ ابزار یا ورک‌فلویی اجرا نشده است.</div>
             <button type="button" class="btn-primary" data-act="run-wf-inline">اجرای ورک‌فلو</button>
           </div>`);
       return;
@@ -347,48 +395,46 @@
 
     const addBotHtml =
       room.tools.length >= 4
-        ? `<p class="muted-line">ظرفیت این اتاق تکمیل است (حداکثر ۴ بات ابزار).</p>`
+        ? `<p class="muted-line">ظرفیت این اتاق تکمیل است (حداکثر ۴ ایجنت و ابزار).</p>`
         : showAddBotForm
           ? `
           <form id="add-bot-form" class="subform">
             <div class="field">
-              <label for="new-bot-name">نام بات ابزار جدید</label>
-              <input id="new-bot-name" name="name" maxlength="28" placeholder="مثلاً: تحلیل‌گر بازخورد" required />
+              <label for="new-bot-name">نام ایجنت / ابزار جدید</label>
+              <input id="new-bot-name" name="name" maxlength="28" placeholder="مثلاً: تحلیلگر SQL (Mixpanel)" required />
             </div>
             <div class="field">
-              <label for="new-bot-desc">وظیفه ابزار</label>
-              <input id="new-bot-desc" name="desc" maxlength="70" placeholder="مثلاً: استخراج نکات کلیدی نظرات کاربران" />
+              <label for="new-bot-desc">مأموریت و ابزار متصل</label>
+              <input id="new-bot-desc" name="desc" maxlength="70" placeholder="مثلاً: بررسی نرخ تبدیل و ارسال خلاصه به Slack" />
             </div>
             <div class="field">
-              <label for="new-bot-acc">اکسسوری ربات</label>
+              <label for="new-bot-acc">نقش کاراکتر ایجنت</label>
               <select id="new-bot-acc" name="accessory">
                 ${engine.BOT_ACCESSORIES.map((acc) => `<option value="${acc}">${ACCESSORY_LABELS[acc] || acc}</option>`).join('')}
               </select>
             </div>
             <div id="add-bot-error" class="form-error" aria-live="polite"></div>
             <div style="display:flex; gap:8px;">
-              <button type="submit" class="btn-primary" style="flex:1; height:36px;">افزودن بات</button>
+              <button type="submit" class="btn-primary" style="flex:1; height:36px;">افزودن به اتاق</button>
               <button type="button" class="btn-secondary" style="height:36px;" data-act="cancel-add-bot">انصراف</button>
             </div>
           </form>`
-          : `<button type="button" class="btn-secondary" style="width:100%;" data-act="show-add-bot">+ افزودن بات ابزار جدید به این اتاق</button>`;
+          : `<button type="button" class="btn-secondary" style="width:100%;" data-act="show-add-bot">+ افزودن ایجنت و ابزار جدید</button>`;
 
-    const botManageRows = room.tools
-      .map(
-        (tool) => `
+    const botManageRows = room.tools.length
+      ? room.tools
+          .map(
+            (tool) => `
         <div class="conn-row">
           <div style="min-width:0;">
             <div style="font-size:13px; font-weight:750;">${esc(tool.name)}</div>
             <div class="bot-row-sub">${esc(tool.desc)}</div>
           </div>
-          ${
-            room.tools.length > 1
-              ? `<button type="button" class="mini-del-btn" data-act="remove-bot" data-room="${esc(room.id)}" data-tool="${esc(tool.id)}">حذف</button>`
-              : ''
-          }
+          <button type="button" class="mini-del-btn" data-act="remove-bot" data-room="${esc(room.id)}" data-tool="${esc(tool.id)}">حذف</button>
         </div>`,
-      )
-      .join('');
+          )
+          .join('')
+      : '<p class="muted-line">هنوز ایجنت یا ابزاری در این اتاق نیست. از دکمه زیر بسازید.</p>';
 
     const connRows = others
       .map((other) => {
@@ -445,7 +491,7 @@
       ${latestOutputHtml}
 
       <div style="display:flex; flex-direction:column; gap:8px;">
-        <h4 class="sub-heading">بات‌های این اتاق (${engine.faNum(room.tools.length)} از ۴)</h4>
+        <h4 class="sub-heading">ابزارها و ایجنت‌های این اتاق (${engine.faNum(room.tools.length)} از ۴)</h4>
         <div class="conn-list">${botManageRows}</div>
         ${addBotHtml}
       </div>
@@ -455,11 +501,7 @@
         <div class="conn-list">${connRows || '<p class="muted-line">اتاق دیگری در این ورک‌فلو نیست.</p>'}</div>
       </div>
 
-      ${
-        wf.rooms.length > 1
-          ? `<button type="button" class="mini-del-btn" data-act="delete-room" style="align-self:flex-start;">حذف این اتاق از ورک‌فلو</button>`
-          : ''
-      }
+      <button type="button" class="mini-del-btn" data-act="delete-room" style="align-self:flex-start;">حذف این اتاق از ورک‌فلو</button>
     `;
   }
 
@@ -515,6 +557,10 @@
     }
 
     const wf = getActiveWorkflow();
+    if (!wf) {
+      showToast('ابتدا یک ورک‌فلو بسازید');
+      return;
+    }
     const briefInput = $('brief-input');
     const brief = briefInput.value.trim();
     if (!brief) {
@@ -600,9 +646,23 @@
   }
 
   // Add Agent Room Dialog.
+  function ensureActiveWorkflowForRoom() {
+    let wf = getActiveWorkflow();
+    if (!wf) {
+      const created = engine.createWorkflow(appState, { name: 'ورک‌فلو اول من', brief: '' });
+      if (!created.ok) return null;
+      appState = created.state;
+      engine.saveState(appState);
+      wf = created.workflow;
+      renderAll();
+    }
+    return wf;
+  }
+
   function openAddRoomDialog() {
     const dlg = $('add-room-dialog');
-    const wf = getActiveWorkflow();
+    const wf = ensureActiveWorkflowForRoom();
+    if (!wf) return;
     const sel = $('new-room-from');
     sel.innerHTML =
       `<option value="">نقطه شروع (بدون اتاق قبلی)</option>` +
@@ -613,7 +673,7 @@
       (tpl) => `
       <button type="button" class="template-btn" data-tpl="${esc(tpl.templateId)}">
         <strong>${esc(tpl.title)}</strong>
-        <span>${esc(tpl.role)} · ${engine.faNum(tpl.tools.length)} بات</span>
+        <span>${esc(tpl.role)} · ${engine.faNum(tpl.tools.length)} ابزار متصل</span>
       </button>`,
     ).join('');
 
@@ -697,6 +757,22 @@
   });
 
   $('rooms-grid').addEventListener('click', (e) => {
+    if (e.target.closest('[data-create-first-wf]')) {
+      const created = engine.createWorkflow(appState, { name: 'ورک‌فلو اول من', brief: '' });
+      if (created.ok) {
+        appState = created.state;
+        engine.saveState(appState);
+        renderAll();
+        openAddRoomDialog();
+      }
+      return;
+    }
+
+    if (e.target.closest('[data-open-add-room]')) {
+      openAddRoomDialog();
+      return;
+    }
+
     if (e.target.closest('[data-clear-filter]')) {
       roomFilter = 'all';
       searchQuery = '';
@@ -717,7 +793,7 @@
         const res = engine.toggleToolBotEnabled(getActiveWorkflow(), roomId, toolId);
         if (res.ok) {
           updateActiveWorkflow(res.workflow);
-          showToast(res.enabled ? 'بات ابزار روشن شد' : 'بات ابزار در حالت استراحت قرار گرفت');
+          showToast(res.enabled ? 'ابزار و ایجنت فعال شد' : 'ابزار در حالت آماده به کار قرار گرفت');
         }
       } else if (act === 'run-bot') {
         runSingleToolBot(roomId, toolId);
@@ -767,7 +843,7 @@
       const res = engine.removeToolBotFromRoom(wf, btn.dataset.room, btn.dataset.tool);
       if (res.ok) {
         updateActiveWorkflow(res.workflow);
-        showToast('بات ابزار حذف شد');
+        showToast('ابزار از اتاق حذف شد');
       } else showToast(res.error);
     } else if (act === 'connect-out' && selectedRoomId) {
       const res = engine.addEdge(wf, selectedRoomId, btn.dataset.target);
@@ -796,7 +872,7 @@
     const form = e.target;
     const name = form.name.value.trim();
     if (!name) {
-      $('add-bot-error').textContent = 'نام بات ابزار را وارد کنید.';
+      $('add-bot-error').textContent = 'نام ایجنت یا ابزار را وارد کنید.';
       return;
     }
     const res = engine.addToolBotToRoom(getActiveWorkflow(), selectedRoomId, {
@@ -810,7 +886,7 @@
     }
     showAddBotForm = false;
     updateActiveWorkflow(res.workflow);
-    showToast(`بات «${name}» به اتاق اضافه شد`);
+    showToast(`ایجنت و ابزار «${name}» به اتاق اضافه شد`);
   });
 
   $('btn-run-workflow').addEventListener('click', runFullWorkflow);
@@ -887,8 +963,9 @@
   window.addEventListener('storage', (e) => {
     if (e.key === engine.STORAGE_KEY) {
       appState = engine.loadState();
-      if (!getActiveWorkflow().rooms.some((r) => r.id === selectedRoomId)) {
-        selectedRoomId = getActiveWorkflow()?.rooms[0]?.id || null;
+      const wf = getActiveWorkflow();
+      if (!wf || !wf.rooms.some((r) => r.id === selectedRoomId)) {
+        selectedRoomId = wf?.rooms[0]?.id || null;
       }
       renderAll();
     }

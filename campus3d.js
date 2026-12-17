@@ -8,6 +8,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
   engine,
   onSelectRoom,
   onSelectBot,
+  onSelectEmptySlot,
   onHoverChange,
   onProjectLabels,
 }) {
@@ -67,14 +68,17 @@ window.createWorkflowCampus = function createWorkflowCampus({
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   if (typeof THREE.ACESFilmicToneMapping !== 'undefined') {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.12;
   }
-  renderer.setClearColor(0xeef3f8, 1);
+  renderer.setClearColor(0x0b111e, 1);
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
+  if (typeof THREE.FogExp2 !== 'undefined') {
+    scene.fog = new THREE.FogExp2(0x0b111e, 0.011);
+  }
   const initW = Math.max(container.clientWidth || window.innerWidth, 320);
   const initH = Math.max(container.clientHeight || window.innerHeight, 320);
   const camera = createPerspectiveCamera(42, initW / initH, 0.3, 140);
@@ -91,11 +95,11 @@ window.createWorkflowCampus = function createWorkflowCampus({
   controls.rotateSpeed = 0.58;
   controls.panSpeed = 0.85;
 
-  // Balanced 3-point architectural daylight rig: cool skylight hemi + warm key + crisp cool rim fill.
-  const hemi = new THREE.HemisphereLight(0xf6fbff, 0xe5d8c6, 1.62);
+  // Balanced 3-point nocturnal studio rig: cool twilight hemi + warm key + teal/sky rim fill.
+  const hemi = new THREE.HemisphereLight(0x94a3b8, 0x1e293b, 1.28);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.52);
+  const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.42);
   keyLight.position.set(8, 17, 11);
   keyLight.castShadow = !isSoftwareGl;
   if (keyLight.castShadow) {
@@ -113,7 +117,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
   }
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xc2dfff, 0.86);
+  const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
   fillLight.position.set(-10, 10, -13);
   scene.add(fillLight);
 
@@ -130,15 +134,15 @@ window.createWorkflowCampus = function createWorkflowCampus({
     return tex;
   }
 
-  // Warm interior architectural materials (light oak planks, plaster walls, terrazzo corridor, glass partitions).
+  // Dark obsidian architectural materials (dark charcoal planks, midnight plaster walls, slate corridor, glass partitions).
   const mats = {
     studioFloor: new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.7,
-      metalness: 0.02,
+      roughness: 0.78,
+      metalness: 0.04,
       map: (() => {
         const tex = paint(512, 512, (ctx, w, h) => {
-          ctx.fillStyle = '#ece6dc';
+          ctx.fillStyle = '#0f172a';
           ctx.fillRect(0, 0, w, h);
           const plankH = 32;
           for (let row = 0; row < h / plankH; row++) {
@@ -146,9 +150,9 @@ window.createWorkflowCampus = function createWorkflowCampus({
             const offset = (row % 2) * 128;
             for (let x = -128; x < w + 128; x += 256) {
               const shade = ((row * 17 + x * 13) % 7) - 3;
-              ctx.fillStyle = `rgb(${236 + shade}, ${228 + shade}, ${215 + shade})`;
+              ctx.fillStyle = `rgb(${17 + shade}, ${25 + shade}, ${40 + shade})`;
               ctx.fillRect(x + offset, y, 255, plankH - 1);
-              ctx.strokeStyle = 'rgba(130, 105, 78, 0.13)';
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
               ctx.lineWidth = 1;
               ctx.strokeRect(x + offset, y, 256, plankH);
             }
@@ -164,12 +168,12 @@ window.createWorkflowCampus = function createWorkflowCampus({
     galleryRunner: new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.74,
-      metalness: 0.03,
+      metalness: 0.05,
       map: (() => {
         const tex = paint(512, 512, (ctx, w, h) => {
-          ctx.fillStyle = '#e7edf4';
+          ctx.fillStyle = '#151f33';
           ctx.fillRect(0, 0, w, h);
-          ctx.strokeStyle = 'rgba(51, 65, 85, 0.08)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
           ctx.lineWidth = 2;
           for (let i = 0; i <= w; i += 64) {
             ctx.beginPath();
@@ -190,25 +194,24 @@ window.createWorkflowCampus = function createWorkflowCampus({
       })(),
     }),
     ceiling: new THREE.MeshStandardMaterial({
-      color: 0xfafbfc,
-      emissive: 0xe6e0d8,
-      emissiveIntensity: 0.44,
+      color: 0x11192b,
+      emissive: 0x0b111e,
+      emissiveIntensity: 0.4,
       roughness: 0.86,
-      metalness: 0.02,
+      metalness: 0.04,
     }),
-    skylightGlow: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    skylightGlow: new THREE.MeshBasicMaterial({ color: 0x1e293b }),
     windowSky: new THREE.MeshBasicMaterial({
       side: 2,
       map: paint(512, 256, (ctx, w, h) => {
         const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#c8e3f8');
-        g.addColorStop(0.55, '#eaf4fc');
-        g.addColorStop(0.82, '#e2efe4');
-        g.addColorStop(1, '#c8decb');
+        g.addColorStop(0, '#070b14');
+        g.addColorStop(0.55, '#0f172a');
+        g.addColorStop(0.85, '#132038');
+        g.addColorStop(1, '#162540');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
-        // Soft sunlit exterior tree silhouettes outside the panoramic studio windows.
-        ctx.fillStyle = 'rgba(148, 184, 156, 0.34)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
         for (let i = 0; i < 9; i++) {
           ctx.beginPath();
           ctx.arc(36 + i * 58, h * 0.86, 38 + (i % 3) * 14, 0, Math.PI * 2);
@@ -217,61 +220,61 @@ window.createWorkflowCampus = function createWorkflowCampus({
       }),
     }),
     outerWall: new THREE.MeshStandardMaterial({
-      color: 0xf6f3ee,
-      emissive: 0x26231e,
-      emissiveIntensity: 0.22,
-      roughness: 0.76,
-      metalness: 0.02,
+      color: 0x11192b,
+      emissive: 0x0b111e,
+      emissiveIntensity: 0.28,
+      roughness: 0.78,
+      metalness: 0.04,
     }),
     warmPlaster: new THREE.MeshStandardMaterial({
-      color: 0xfbf9f5,
-      emissive: 0x24211c,
-      emissiveIntensity: 0.18,
-      roughness: 0.68,
-      metalness: 0.02,
+      color: 0x162033,
+      emissive: 0x0f172a,
+      emissiveIntensity: 0.24,
+      roughness: 0.72,
+      metalness: 0.04,
     }),
-    timberSlat: new THREE.MeshStandardMaterial({ color: 0xc99c6b, roughness: 0.62, metalness: 0.03 }),
+    timberSlat: new THREE.MeshStandardMaterial({ color: 0x6b4d32, roughness: 0.64, metalness: 0.03 }),
     ceilingBeam: new THREE.MeshStandardMaterial({
-      color: 0xdec099,
-      emissive: 0x4b3824,
-      emissiveIntensity: 0.28,
-      roughness: 0.65,
-      metalness: 0.02,
+      color: 0x5c432c,
+      emissive: 0x1c140d,
+      emissiveIntensity: 0.22,
+      roughness: 0.68,
+      metalness: 0.03,
     }),
-    porcelain: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.08 }),
-    softShell: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.56, metalness: 0.02 }),
-    warmOak: new THREE.MeshStandardMaterial({ color: 0xdfb98e, roughness: 0.56, metalness: 0.02 }),
-    oakDark: new THREE.MeshStandardMaterial({ color: 0x9b6e47, roughness: 0.62, metalness: 0.03 }),
-    deskPad: new THREE.MeshStandardMaterial({ color: 0x263345, roughness: 0.86, metalness: 0.04 }),
-    bronzeFrame: new THREE.MeshStandardMaterial({ color: 0x3b485b, roughness: 0.32, metalness: 0.22 }),
-    darkVisor: new THREE.MeshStandardMaterial({ color: 0x090f1d, roughness: 0.07, metalness: 0.22 }),
-    brushedSilver: new THREE.MeshStandardMaterial({ color: 0xdbe4ef, roughness: 0.25, metalness: 0.22 }),
+    porcelain: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.22, metalness: 0.08 }),
+    softShell: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.56, metalness: 0.04 }),
+    warmOak: new THREE.MeshStandardMaterial({ color: 0x9c6e44, roughness: 0.58, metalness: 0.03 }),
+    oakDark: new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.64, metalness: 0.03 }),
+    deskPad: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.86, metalness: 0.04 }),
+    bronzeFrame: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.34, metalness: 0.24 }),
+    darkVisor: new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.07, metalness: 0.22 }),
+    brushedSilver: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.24 }),
     champagneGold: new THREE.MeshStandardMaterial({ color: 0xe3b45e, roughness: 0.22, metalness: 0.24 }),
     glass: new THREE.MeshStandardMaterial({
-      color: 0xe0f2fe,
-      roughness: 0.08,
-      metalness: 0.04,
+      color: 0x38bdf8,
+      roughness: 0.1,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.12,
       depthWrite: false,
       side: 2,
     }),
-    chairFabric: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.84, metalness: 0.02 }),
-    leafDark: new THREE.MeshStandardMaterial({ color: 0x1a6144, roughness: 0.72, metalness: 0.02 }),
-    leafBright: new THREE.MeshStandardMaterial({ color: 0x389668, roughness: 0.64, metalness: 0.02 }),
-    potTerracotta: new THREE.MeshStandardMaterial({ color: 0xd48d68, roughness: 0.76, metalness: 0.02 }),
+    chairFabric: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.84, metalness: 0.02 }),
+    leafDark: new THREE.MeshStandardMaterial({ color: 0x14533a, roughness: 0.72, metalness: 0.02 }),
+    leafBright: new THREE.MeshStandardMaterial({ color: 0x2d8659, roughness: 0.64, metalness: 0.02 }),
+    potTerracotta: new THREE.MeshStandardMaterial({ color: 0xb86d4b, roughness: 0.76, metalness: 0.02 }),
     whiteSpark: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     rosyBlush: new THREE.MeshBasicMaterial({ color: 0xfca5a5, transparent: true, opacity: 0.82 }),
     lensTint: new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.24 }),
-    conduitTrack: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.18 }),
+    conduitTrack: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.18 }),
     shadowPlane: new THREE.MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
       map: paint(256, 256, (ctx, w, h) => {
         const g = ctx.createRadialGradient(w / 2, h / 2, 16, w / 2, h / 2, w / 2);
-        g.addColorStop(0, 'rgba(15, 23, 42, 0.26)');
-        g.addColorStop(0.58, 'rgba(15, 23, 42, 0.1)');
-        g.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        g.addColorStop(0, 'rgba(2, 6, 23, 0.56)');
+        g.addColorStop(0.58, 'rgba(2, 6, 23, 0.22)');
+        g.addColorStop(1, 'rgba(2, 6, 23, 0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       }),
@@ -406,7 +409,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
   // Architectural wall-cap trim framing the outer studio perimeter wings so adjoining suites feel cohesive wall-to-wall.
   const northPerimeter = addBox(staticGroup, mats.warmPlaster, 0, WALL_H / 2, -7.8, 34, WALL_H, 0.24);
   northPerimeter.castShadow = false;
-  addBox(staticGroup, mats.porcelain, 0, WALL_H + 0.03, -7.8, 34.1, 0.06, 0.28).castShadow = false;
+  addBox(staticGroup, mats.deskPad, 0, WALL_H + 0.03, -7.8, 34.1, 0.06, 0.28).castShadow = false;
 
   // Subtle architectural lounge planters placed along corridor intersections (100% clear of all rooms & conduits).
   addPlant(staticGroup, -9.2, -6.4, 0.95, false);
@@ -419,7 +422,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
   coreGroup.position.set(0, 0, 0);
   staticGroup.add(coreGroup);
   addShadow(coreGroup, 0, 0, 2.5, 2.5, 0.018);
-  addCyl(coreGroup, mats.porcelain, 0, 0.08, 0, 0.96, 0.16);
+  addCyl(coreGroup, mats.bronzeFrame, 0, 0.08, 0, 0.96, 0.16);
   addCyl(coreGroup, mats.champagneGold, 0, 0.17, 0, 0.88, 0.026);
   addCyl(coreGroup, mats.warmPlaster, 0, 0.27, 0, 0.68, 0.2);
 
@@ -480,6 +483,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
   scene.add(roomsContainer, conduitsContainer, packetsContainer);
 
   const roomViews = new Map();
+  const emptySlotViews = new Map();
   const conduitViews = [];
   const activePackets = [];
   const arrivalWaves = [];
@@ -1097,6 +1101,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
   let selectedRoomId = null;
   let hoveredRoomId = null;
   let hoveredBotKey = null;
+  let hoveredEmptySlot = null;
   let connectSourceId = null;
   let camTransition = null;
   let activeViewMode = '3d';
@@ -1214,17 +1219,81 @@ window.createWorkflowCampus = function createWorkflowCampus({
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
 
+  function buildEmptySlotPad(slotIdx, bay) {
+    const g = new THREE.Group();
+    g.position.set(bay.x, 0, bay.z);
+    g.rotation.y = bay.rotY;
+    roomsContainer.add(g);
+
+    const padMat = new THREE.MeshStandardMaterial({
+      color: 0x162033,
+      roughness: 0.9,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.68,
+    });
+    const borderMat = new THREE.MeshBasicMaterial({
+      color: 0x2dd4bf,
+      transparent: true,
+      opacity: 0.34,
+    });
+
+    const base = addBox(g, padMat, 0, 0.012, 0, 6.8, 0.02, 4.9, 0.03);
+    base.castShadow = false;
+    // Subtle corner/edge architectural border bars.
+    addBox(g, borderMat, 0, 0.025, -2.42, 6.72, 0.014, 0.06).castShadow = false;
+    addBox(g, borderMat, 0, 0.025, 2.42, 6.72, 0.014, 0.06).castShadow = false;
+    addBox(g, borderMat, -3.36, 0.025, 0, 0.06, 0.014, 4.9).castShadow = false;
+    addBox(g, borderMat, 3.36, 0.025, 0, 0.06, 0.014, 4.9).castShadow = false;
+
+    // Subtle corner L-brackets framing the available architectural bay.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addBox(g, borderMat, sx * 2.95, 0.028, sz * 2.42, 0.9, 0.014, 0.07).castShadow = false;
+        addBox(g, borderMat, sx * 3.36, 0.028, sz * 2.02, 0.07, 0.014, 0.85).castShadow = false;
+      }
+    }
+
+    const slotHit = new THREE.Mesh(geos.unitBox, mats.porcelain);
+    slotHit.scale.set(6.8, 0.6, 4.9);
+    slotHit.position.set(0, 0.25, 0);
+    slotHit.visible = false;
+    slotHit.userData = { type: 'empty_slot', slot: slotIdx };
+    g.add(slotHit);
+    raycastTargets.push(slotHit);
+
+    g.updateMatrixWorld(true);
+    const signWorld = new THREE.Vector3(0, 0.36, 0);
+    g.localToWorld(signWorld);
+
+    emptySlotViews.set(slotIdx, {
+      slot: slotIdx,
+      bay,
+      padMat,
+      borderMat,
+      signWorld,
+    });
+  }
+
   function setWorkflow(workflow, { keepCamera = false } = {}) {
     clearGroup(roomsContainer);
     clearGroup(conduitsContainer);
     clearGroup(packetsContainer);
     roomViews.clear();
+    emptySlotViews.clear();
     conduitViews.length = 0;
     activePackets.length = 0;
     raycastTargets.length = 0;
 
-    workflow.rooms.forEach((room, idx) => buildAgentRoom(room, idx));
-    workflow.edges.forEach((edge) => buildConduit(edge));
+    const rooms = Array.isArray(workflow?.rooms) ? workflow.rooms : [];
+    const edges = Array.isArray(workflow?.edges) ? workflow.edges : [];
+
+    rooms.forEach((room, idx) => buildAgentRoom(room, idx));
+    const usedSlots = new Set(rooms.map((r) => r.slot));
+    SUITE_BAYS.forEach((bay, slotIdx) => {
+      if (!usedSlots.has(slotIdx)) buildEmptySlotPad(slotIdx, bay);
+    });
+    edges.forEach((edge) => buildConduit(edge));
 
     resize();
     if (!keepCamera) focusOverview(true);
@@ -1335,7 +1404,9 @@ window.createWorkflowCampus = function createWorkflowCampus({
     const botHit = hits.find((h) => h.object.userData.type === 'bot');
     if (botHit && selectedRoomId === botHit.object.userData.roomId) return botHit.object.userData;
     const roomHit = hits.find((h) => h.object.userData.type === 'room');
-    return roomHit ? roomHit.object.userData : hits[0].object.userData;
+    if (roomHit) return roomHit.object.userData;
+    const slotHit = hits.find((h) => h.object.userData.type === 'empty_slot');
+    return slotHit ? slotHit.object.userData : hits[0].object.userData;
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -1352,6 +1423,7 @@ window.createWorkflowCampus = function createWorkflowCampus({
     canvas.style.cursor = hit ? 'pointer' : 'grab';
     const nextRoom = hit?.roomId || null;
     const nextBot = hit?.type === 'bot' ? `${hit.roomId}:${hit.toolId}` : null;
+    hoveredEmptySlot = hit?.type === 'empty_slot' ? hit.slot : null;
     if (nextRoom !== hoveredRoomId || nextBot !== hoveredBotKey) {
       hoveredRoomId = nextRoom;
       hoveredBotKey = nextBot;
@@ -1368,6 +1440,8 @@ window.createWorkflowCampus = function createWorkflowCampus({
       onSelectBot?.(hit.roomId, hit.toolId);
     } else if (hit.roomId) {
       onSelectRoom?.(hit.roomId);
+    } else if (hit.type === 'empty_slot') {
+      onSelectEmptySlot?.(hit.slot);
     }
   });
 
@@ -1622,7 +1696,33 @@ window.createWorkflowCampus = function createWorkflowCampus({
       }
     }
 
-    onProjectLabels?.(roomProjections, botProjections);
+    const emptySlotProjections = [];
+    if (!selectedRoomId) {
+      emptySlotViews.forEach((sv, slotIdx) => {
+        const isSlotHover = hoveredEmptySlot === slotIdx;
+        sv.padMat.opacity = THREE.MathUtils.damp(sv.padMat.opacity, isSlotHover ? 0.78 : 0.48, 8, dt);
+        sv.borderMat.opacity = THREE.MathUtils.damp(sv.borderMat.opacity, isSlotHover ? 0.72 : 0.24, 8, dt);
+        _proj.copy(sv.signWorld);
+        _toPoint.subVectors(_proj, camera.position);
+        if (_toPoint.dot(_camForward) > 1.2) {
+          _proj.project(camera);
+          if (_proj.z >= -1 && _proj.z <= 1 && Math.abs(_proj.x) <= 0.96 && Math.abs(_proj.y) <= 0.92) {
+            emptySlotProjections.push({
+              slot: slotIdx,
+              x: (_proj.x * 0.5 + 0.5) * w,
+              y: (-_proj.y * 0.5 + 0.5) * h,
+            });
+          }
+        }
+      });
+    } else {
+      emptySlotViews.forEach((sv) => {
+        sv.padMat.opacity = THREE.MathUtils.damp(sv.padMat.opacity, 0.25, 8, dt);
+        sv.borderMat.opacity = THREE.MathUtils.damp(sv.borderMat.opacity, 0.14, 8, dt);
+      });
+    }
+
+    onProjectLabels?.(roomProjections, botProjections, emptySlotProjections);
   }
 
   function tick() {

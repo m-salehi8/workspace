@@ -1,5 +1,8 @@
 {
   "name": "دفتر سه‌بعدی سازمان",
   "description": "استودیو نوا — دفتر سه‌بعدی سازمان و میز کار تعاملی دستیارها",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

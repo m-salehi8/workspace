@@ -24,8 +24,8 @@
               <svg class="icon" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" fill="currentColor" stroke="none"/></svg>
             </span>
             <span class="workspace-meta">
-              <span id="sidebar-ws-name" class="workspace-name">تیم محصول نوا</span>
-              <span id="sidebar-ws-plan" class="workspace-plan">طرح حرفه‌ای سازمانی</span>
+              <span id="sidebar-ws-name" class="workspace-name">بدون فضای کاری</span>
+              <span id="sidebar-ws-plan" class="workspace-plan">آماده طراحی از صفر</span>
             </span>
           </span>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -34,10 +34,10 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="بخش‌های فضای کاری">
-        <button type="button" class="nav-item" data-nav="overview" aria-current="page">
+        <button type="button" class="nav-item" data-nav="canvas" aria-current="page">
           <span class="nav-item-left">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-            <span>نمای کلی</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M9 7h6"/><path d="M12 7v7"/></svg>
+            <span>طراح گرافیکی</span>
           </span>
         </button>
         <button type="button" class="nav-item" data-nav="studio3d">
@@ -46,10 +46,10 @@
             <span>استودیو سه‌بعدی</span>
           </span>
         </button>
-        <button type="button" class="nav-item" data-nav="canvas">
+        <button type="button" class="nav-item" data-nav="overview">
           <span class="nav-item-left">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M9 7h6"/><path d="M12 7v7"/></svg>
-            <span>بوم ورک‌فلو</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>نمای کلی</span>
           </span>
         </button>
         <button type="button" class="nav-item" data-nav="chat">
@@ -63,7 +63,7 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             <span>کارتابل و تاریخچه</span>
           </span>
-          <span id="nav-pending-count" class="nav-count tabular">۳</span>
+          <span id="nav-pending-count" class="nav-count tabular" hidden>۰</span>
         </button>
         <button type="button" class="nav-item" data-nav="library">
           <span class="nav-item-left">
@@ -74,7 +74,10 @@
       </nav>
 
       <div class="sidebar-workflows">
-        <div class="nav-section-label">ورک‌فلوهای فعال</div>
+        <div class="nav-section-row">
+          <span class="nav-section-label">ورک‌فلوهای فعال</span>
+          <button type="button" id="btn-sidebar-new-wf" class="sidebar-add-btn">+ جدید</button>
+        </div>
         <div id="sidebar-workflows-list"></div>
       </div>
 
@@ -86,17 +89,17 @@
           </span>
           <span class="kbd">Ctrl K</span>
         </button>
-        <a class="sidebar-link" href="desk.html?demo=office">
+        <a class="sidebar-link" href="desk.html">
           <span style="display:flex;align-items:center;gap:8px;">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
             <span>میز کار دوبعدی</span>
           </span>
         </a>
         <button type="button" id="btn-open-settings" class="user-profile-btn">
-          <span id="sidebar-user-avatar" class="user-avatar">مر</span>
+          <span id="sidebar-user-avatar" class="user-avatar">نو</span>
           <span class="user-info">
-            <span id="sidebar-user-name" class="user-name">مهدی رضایی</span>
-            <span id="sidebar-user-role" class="user-role">مدیر محصول</span>
+            <span id="sidebar-user-name" class="user-name">کاربر مهمان</span>
+            <span id="sidebar-user-role" class="user-role">طراح ورک‌فلو</span>
           </span>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -136,8 +139,72 @@
       </header>
 
       <main class="stage">
+        <!-- 0. Empty Workspace Onboarding (Clean Slate Graphical Creator) -->
+        <section id="view-onboarding" class="view-panel onboarding-view" data-active="false" aria-label="ساخت اولین فضای کاری">
+          <div class="onboarding-card">
+            <div class="onboarding-hero">
+              <div class="onboarding-visual" aria-hidden="true">
+                <svg viewBox="0 0 360 112" width="100%" height="112" fill="none">
+                  <rect x="10" y="16" width="96" height="80" rx="10" fill="#162033" stroke="#334155" stroke-width="1.5"/>
+                  <rect x="10" y="16" width="96" height="10" rx="5" fill="#0ea5e9"/>
+                  <circle cx="38" cy="56" r="14" fill="rgba(56,189,248,0.16)"/>
+                  <rect x="30" y="49" width="16" height="12" rx="4" fill="#0b111e"/>
+                  <circle cx="35" cy="55" r="2" fill="#38bdf8"/>
+                  <circle cx="41" cy="55" r="2" fill="#38bdf8"/>
+                  <rect x="58" y="46" width="38" height="7" rx="3.5" fill="#334155"/>
+                  <rect x="58" y="59" width="28" height="6" rx="3" fill="#1e293b"/>
+
+                  <path d="M106 56 C122 56, 118 56, 134 56" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 3"/>
+                  <circle cx="106" cy="56" r="4" fill="#2dd4bf"/>
+                  <circle cx="134" cy="56" r="4" fill="#2dd4bf"/>
+
+                  <rect x="134" y="16" width="96" height="80" rx="10" fill="#162033" stroke="#14b8a6" stroke-width="1.5"/>
+                  <rect x="134" y="16" width="96" height="10" rx="5" fill="#14b8a6"/>
+                  <circle cx="162" cy="56" r="14" fill="rgba(20,184,166,0.18)"/>
+                  <rect x="154" y="49" width="16" height="12" rx="4" fill="#0b111e"/>
+                  <circle cx="159" cy="55" r="2" fill="#2dd4bf"/>
+                  <circle cx="165" cy="55" r="2" fill="#2dd4bf"/>
+                  <rect x="182" y="46" width="38" height="7" rx="3.5" fill="#334155"/>
+                  <rect x="182" y="59" width="28" height="6" rx="3" fill="#1e293b"/>
+
+                  <path d="M230 56 C246 56, 242 56, 258 56" stroke="#2dd4bf" stroke-width="2"/>
+                  <circle cx="230" cy="56" r="4" fill="#2dd4bf"/>
+
+                  <rect x="258" y="16" width="92" height="80" rx="10" fill="#11192b" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4"/>
+                  <line x1="304" y1="44" x2="304" y2="68" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round"/>
+                  <line x1="292" y1="56" x2="316" y2="56" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <h1 class="onboarding-title">فضای کاری خودتان را از صفر بسازید</h1>
+              <p class="onboarding-sub">در این محیط گرافیکی هیچ داده از پیش ساخته‌شده‌ای وجود ندارد. ابتدا فضای کاری و اولین ورک‌فلو را بسازید، سپس اتاق‌ها، ایجنت‌ها و ابزارهای واقعی تیم را طراحی و به هم متصل کنید.</p>
+            </div>
+
+            <form id="onboarding-form" class="onboarding-form">
+              <div class="field">
+                <label for="onboard-ws-name">نام فضای کاری</label>
+                <input id="onboard-ws-name" class="input" type="text" maxlength="40" placeholder="مثلاً: استودیو طراحی نوا" required />
+              </div>
+              <div class="onboarding-form-row">
+                <div class="field">
+                  <label for="onboard-wf-name">نام اولین ورک‌فلو</label>
+                  <input id="onboard-wf-name" class="input" type="text" maxlength="44" placeholder="مثلاً: مسیر تولید محصول جدید" required />
+                </div>
+                <div class="field">
+                  <label for="onboard-user-name">نام شما (اختیاری)</label>
+                  <input id="onboard-user-name" class="input" type="text" maxlength="40" placeholder="مثلاً: سارا محمدی" />
+                </div>
+              </div>
+              <div id="onboarding-error" style="color:var(--danger);font-size:12.5px;" aria-live="polite"></div>
+              <div class="onboarding-actions">
+                <button type="submit" class="btn-primary">ساخت فضای کاری و ورود به طراح گرافیکی</button>
+                <button type="button" id="btn-onboard-load-sample" class="btn-secondary btn-sm">یا بارگذاری پروژه نمونه آماده</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
         <!-- 1. Overview Dashboard -->
-        <section id="view-overview" class="view-panel" data-active="true" aria-label="نمای کلی فضای کاری">
+        <section id="view-overview" class="view-panel" data-active="false" aria-label="نمای کلی فضای کاری">
           <div class="page-wrap">
             <div class="page-head">
               <div>
@@ -237,7 +304,7 @@
                 <button type="button" id="btn-close-inspector" class="icon-btn" aria-label="بستن پنل اتاق">×</button>
               </div>
               <div class="drawer-tabs" role="tablist">
-                <button type="button" data-tab="tools" aria-pressed="true">بات‌های ابزار</button>
+                <button type="button" data-tab="tools" aria-pressed="true">ایجنت‌ها و ابزارها</button>
                 <button type="button" data-tab="connections" aria-pressed="false">اتصالات</button>
                 <button type="button" data-tab="outputs" aria-pressed="false">خروجی‌ها</button>
               </div>
@@ -269,20 +336,22 @@
           </div>
         </section>
 
-        <!-- 3. 2D Workflow Blueprint Canvas -->
-        <section id="view-canvas" class="view-panel canvas-view" data-active="false" aria-label="بوم گره‌ها و اتصالات ورک‌فلو">
+        <!-- 3. 2D Graphical Workflow Builder -->
+        <section id="view-canvas" class="view-panel canvas-view" data-active="false" aria-label="طراح گرافیکی اتاق‌ها، ایجنت‌ها و ابزارها">
           <div class="studio-toolbar">
             <div class="studio-toolbar-group">
-              <strong id="canvas-title" style="font-size:14px;">نقشه گره‌های ورک‌فلو</strong>
+              <select id="canvas-wf-select" class="select" style="width:auto;min-width:175px;height:34px;padding:0 10px;" aria-label="انتخاب ورک‌فلو"></select>
+              <button type="button" id="btn-new-workflow" class="btn-ghost btn-sm">+ ورک‌فلو جدید</button>
               <span id="canvas-subtitle" class="meta-inline"></span>
             </div>
             <div class="studio-toolbar-group">
               <button type="button" id="btn-canvas-connect" class="btn-secondary btn-sm" aria-pressed="false">اتصال دو اتاق</button>
-              <button type="button" id="btn-canvas-add-room" class="btn-secondary btn-sm">+ اتاق جدید</button>
-              <button type="button" id="btn-canvas-to-3d" class="btn-ghost btn-sm">مشاهده در استودیو سه‌بعدی</button>
+              <button type="button" id="btn-canvas-add-room" class="btn-primary btn-sm">+ ساخت اتاق جدید</button>
+              <button type="button" id="btn-canvas-to-3d" class="btn-secondary btn-sm">نمای سه‌بعدی</button>
             </div>
           </div>
           <div class="canvas-board-wrap">
+            <div id="canvas-connect-banner" class="canvas-connect-banner" hidden></div>
             <div id="graph-board" class="graph-board">
               <svg class="graph-svg" id="graph-svg" aria-hidden="true"></svg>
             </div>
@@ -307,7 +376,7 @@
               <div id="chat-messages" class="chat-messages"></div>
               <form id="chat-form" class="chat-composer">
                 <div class="chat-composer-controls">
-                  <select id="chat-tool-select" class="select" style="width:auto;min-width:180px;height:32px;padding:0 10px;font-size:12.5px;" aria-label="انتخاب بات ابزار"></select>
+                  <select id="chat-tool-select" class="select" style="width:auto;min-width:180px;height:32px;padding:0 10px;font-size:12.5px;" aria-label="انتخاب ایجنت و ابزار"></select>
                   <select id="chat-doc-select" class="select" style="width:auto;min-width:190px;height:32px;padding:0 10px;font-size:12.5px;" aria-label="پیوست سند از پایگاه دانش"></select>
                 </div>
                 <div class="chat-composer-row">
@@ -338,18 +407,18 @@
           </div>
         </section>
 
-        <!-- 6. Knowledge Base & Tool-Bot Catalog -->
-        <section id="view-library" class="view-panel" data-active="false" aria-label="پایگاه دانش و کتابخانه ابزارها">
+        <!-- 6. Knowledge Base & Real Tools Catalog -->
+        <section id="view-library" class="view-panel" data-active="false" aria-label="پایگاه دانش و کاتالوگ ابزارها">
           <div class="page-wrap">
             <div class="page-head">
               <div>
-                <h1 class="page-title">پایگاه دانش و کتابخانه ابزارها</h1>
-                <p class="page-sub">اسناد مرجع سازمان را به اتاق‌های کار متصل کنید و بات‌های ابزار جدید به اتاق‌ها بیفزایید</p>
+                <h1 class="page-title">پایگاه دانش و کاتالوگ ابزارها</h1>
+                <p class="page-sub">اسناد مرجع سازمان را به اتاق‌های کار متصل کنید و ابزارهای واقعی را به هر تیم بیفزایید</p>
               </div>
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <div class="segmented" role="group" aria-label="بخش کتابخانه">
                   <button type="button" data-lib-tab="docs" aria-pressed="true">اسناد پایگاه دانش</button>
-                  <button type="button" data-lib-tab="tools" aria-pressed="false">کتابخانه بات‌های ابزار</button>
+                  <button type="button" data-lib-tab="tools" aria-pressed="false">کاتالوگ ابزارها و ایجنت‌ها</button>
                 </div>
                 <button type="button" id="btn-open-add-doc" class="btn-primary btn-sm">+ افزودن سند</button>
               </div>
@@ -361,41 +430,165 @@
     </div>
   </div>
 
-  <!-- Add New Agent Room Dialog -->
+  <!-- Add New Agent Room Dialog (Visual Graphical Creator) -->
   <dialog id="add-room-dialog" class="app-dialog" aria-labelledby="add-room-title">
     <div class="dialog-head">
-      <h2 id="add-room-title">افزودن اتاق کار جدید</h2>
+      <h2 id="add-room-title">ساخت اتاق کار جدید</h2>
       <button type="button" id="btn-close-add-room" class="icon-btn" aria-label="بستن">×</button>
     </div>
     <div class="dialog-body">
-      <div class="field">
-        <label for="new-room-from">اتصال ورودی از اتاق قبلی</label>
-        <select id="new-room-from" class="select"></select>
-      </div>
-      <div class="field">
-        <label>قالب‌های آماده اتاق کار</label>
-        <div id="room-templates" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"></div>
-      </div>
-      <form id="add-room-form" style="display:flex;flex-direction:column;gap:12px;padding-top:12px;border-top:1px solid var(--border);">
+      <form id="add-room-form" style="display:flex;flex-direction:column;gap:12px;">
         <div class="field">
-          <label for="new-room-title">یا ساخت اتاق سفارشی — نام اتاق</label>
-          <input id="new-room-title" class="input" type="text" maxlength="28" placeholder="مثلاً: اتاق تحلیل رقبا" />
+          <label for="new-room-title">نام اتاق / تیم</label>
+          <input id="new-room-title" class="input" type="text" maxlength="28" placeholder="مثلاً: تیم پژوهش محصول" required />
         </div>
         <div class="field">
-          <label for="new-room-role">نقش ایجنت این اتاق</label>
-          <input id="new-room-role" class="input" type="text" maxlength="44" placeholder="مثلاً: پایش مستمر بازار و مقایسه ویژگی‌ها" />
+          <label for="new-room-role">تخصص و مأموریت اتاق</label>
+          <input id="new-room-role" class="input" type="text" maxlength="48" placeholder="مثلاً: تحلیل مصاحبه‌های کاربری و رصد بازار" />
         </div>
         <div class="field">
-          <label for="new-room-theme">رنگ هویت اتاق</label>
-          <select id="new-room-theme" class="select"></select>
+          <label>رنگ هویت اتاق</label>
+          <div id="new-room-theme-picker" class="theme-swatch-row" role="group" aria-label="انتخاب رنگ اتاق"></div>
+          <input type="hidden" id="new-room-theme" value="teal" />
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field">
+            <label for="new-room-from">اتصال ورودی از اتاق قبلی</label>
+            <select id="new-room-from" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="new-room-slot">موقعیت در استودیو سه‌بعدی</label>
+            <select id="new-room-slot" class="select"></select>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="new-room-empty-bots" checked />
+          <span>شروع با اتاق خالی (ایجنت‌ها و ابزارها را خودم اضافه می‌کنم)</span>
+        </label>
         <div id="add-room-error" style="color:var(--danger);font-size:12.5px;" aria-live="polite"></div>
-        <div class="dialog-foot" style="margin:6px -18px -18px;">
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
           <button type="button" id="btn-cancel-add-room" class="btn-secondary btn-sm">انصراف</button>
           <button type="submit" class="btn-primary btn-sm">ساخت اتاق کار</button>
         </div>
       </form>
+
+      <div style="padding-top:12px;border-top:1px solid var(--border);">
+        <div class="field" style="margin-bottom:8px;">
+          <label>یا ساخت سریع با قالب آماده (همراه با ابزارهای متصل)</label>
+        </div>
+        <div id="room-templates" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"></div>
+      </div>
     </div>
+  </dialog>
+
+  <!-- Graphical Agent & Tool Creator Dialog -->
+  <dialog id="add-bot-dialog" class="app-dialog" aria-labelledby="add-bot-title">
+    <div class="dialog-head">
+      <h2 id="add-bot-title">افزودن ایجنت و ابزار جدید</h2>
+      <button type="button" id="btn-close-add-bot" class="icon-btn" aria-label="بستن">×</button>
+    </div>
+    <form id="add-bot-form">
+      <div class="dialog-body">
+        <div class="bot-creator-preview">
+          <div id="bot-preview-avatar"></div>
+          <div style="min-width:0;flex:1;">
+            <div id="bot-preview-name" style="font-size:15px;font-weight:700;color:var(--ink);">ایجنت جدید</div>
+            <div id="bot-preview-desc" style="font-size:12.5px;color:var(--ink-muted);margin-top:2px;">مأموریت و ابزار متصل پس از نوشتن اینجا نمایش داده می‌شود</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field">
+            <label for="bot-name-input">نام ایجنت / ابزار</label>
+            <input id="bot-name-input" class="input" type="text" maxlength="28" placeholder="مثلاً: تحلیلگر SQL (Mixpanel)" required />
+          </div>
+          <div class="field">
+            <label for="bot-target-room">قرارگیری در اتاق</label>
+            <select id="bot-target-room" class="select"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>نقش و کاراکتر ایجنت در فضای سه‌بعدی</label>
+          <div id="bot-accessory-picker" class="acc-picker-grid" role="group" aria-label="انتخاب نقش ایجنت"></div>
+        </div>
+
+        <div class="field">
+          <label>ابزار اصلی متصل به ایجنت</label>
+          <div id="bot-kind-picker" class="kind-picker-grid" role="group" aria-label="انتخاب ابزار متصل"></div>
+        </div>
+
+        <div class="field">
+          <label for="bot-desc-input">مأموریت و دستورالعمل اجرایی</label>
+          <input id="bot-desc-input" class="input" type="text" maxlength="72" placeholder="مثلاً: تحلیل قیف تبدیل هفته گذشته و ارسال خلاصه به Slack" />
+        </div>
+        <div id="add-bot-error" style="color:var(--danger);font-size:12.5px;" aria-live="polite"></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" id="btn-cancel-add-bot" class="btn-secondary btn-sm">انصراف</button>
+        <button type="submit" class="btn-primary btn-sm">افزودن به اتاق</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Create Workspace Dialog -->
+  <dialog id="add-workspace-dialog" class="app-dialog" aria-labelledby="add-ws-title">
+    <div class="dialog-head">
+      <h2 id="add-ws-title">ساخت فضای کاری جدید</h2>
+      <button type="button" id="btn-close-add-ws" class="icon-btn" aria-label="بستن">×</button>
+    </div>
+    <form id="add-workspace-form">
+      <div class="dialog-body">
+        <div class="field">
+          <label for="ws-name-input">نام فضای کاری</label>
+          <input id="ws-name-input" class="input" type="text" maxlength="40" placeholder="مثلاً: تیم بازاریابی" required />
+        </div>
+        <div class="field">
+          <label for="ws-wf-input">نام اولین ورک‌فلو (اختیاری)</label>
+          <input id="ws-wf-input" class="input" type="text" maxlength="44" placeholder="مثلاً: کمپین بهار" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field">
+            <label for="ws-owner-input">نام مدیر / سازنده</label>
+            <input id="ws-owner-input" class="input" type="text" maxlength="40" placeholder="مثلاً: علی کریمی" />
+          </div>
+          <div class="field">
+            <label for="ws-role-input">سمت</label>
+            <input id="ws-role-input" class="input" type="text" maxlength="40" placeholder="مثلاً: مدیر رشد" />
+          </div>
+        </div>
+        <div id="add-ws-error" style="color:var(--danger);font-size:12.5px;" aria-live="polite"></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" id="btn-cancel-add-ws" class="btn-secondary btn-sm">انصراف</button>
+        <button type="submit" class="btn-primary btn-sm">ساخت فضای کاری</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Create Workflow Dialog -->
+  <dialog id="add-workflow-dialog" class="app-dialog" aria-labelledby="add-wf-title">
+    <div class="dialog-head">
+      <h2 id="add-wf-title">ساخت ورک‌فلو جدید</h2>
+      <button type="button" id="btn-close-add-wf" class="icon-btn" aria-label="بستن">×</button>
+    </div>
+    <form id="add-workflow-form">
+      <div class="dialog-body">
+        <div class="field">
+          <label for="wf-name-input">نام ورک‌فلو</label>
+          <input id="wf-name-input" class="input" type="text" maxlength="44" placeholder="مثلاً: تولید محتوای محصول" required />
+        </div>
+        <div class="field">
+          <label for="wf-brief-input">موضوع یا هدف پیش‌فرض (اختیاری)</label>
+          <input id="wf-brief-input" class="input" type="text" maxlength="120" placeholder="مثلاً: معرفی نسخه جدید سرویس ابری" />
+        </div>
+        <div id="add-wf-error" style="color:var(--danger);font-size:12.5px;" aria-live="polite"></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" id="btn-cancel-add-wf" class="btn-secondary btn-sm">انصراف</button>
+        <button type="submit" class="btn-primary btn-sm">ساخت ورک‌فلو</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Add Knowledge Document Dialog -->
@@ -475,8 +668,11 @@
           <button type="button" id="set-approval-gate" class="switch" role="switch" aria-checked="true" aria-label="تأیید انسانی"></button>
         </div>
       </div>
-      <div class="dialog-foot" style="justify-content:space-between;">
-        <button type="button" id="btn-reset-demo" class="btn-ghost btn-sm" style="color:var(--danger);">بازنشانی داده‌های نمونه</button>
+      <div class="dialog-foot" style="justify-content:space-between;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btn-clear-all-empty" class="btn-ghost btn-sm" style="color:var(--danger);">شروع از صفحه خالی</button>
+          <button type="button" id="btn-reset-demo" class="btn-ghost btn-sm">بارگذاری نمونه</button>
+        </div>
         <div style="display:flex;gap:8px;">
           <button type="button" id="btn-cancel-settings" class="btn-secondary btn-sm">انصراف</button>
           <button type="submit" class="btn-primary btn-sm">ذخیره تغییرات</button>

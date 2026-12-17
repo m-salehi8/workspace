@@ -9,7 +9,11 @@
     root.NovaWorkflowEngine = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
-  const STORAGE_KEY = 'nova_multiroom_workflows_v1';
+  const STORAGE_KEY = 'nova_multiroom_workflows_v2';
+
+  function createEmptyState() {
+    return { workflows: [], activeWorkflowId: null };
+  }
 
   const CAMPUS_SLOTS = [
     { x: -6.8, z: -4.2 },
@@ -91,30 +95,30 @@
   const ROOM_TEMPLATES = [
     {
       templateId: 'planning',
-      title: 'اتاق برنامه‌ریزی',
-      role: 'ایجنت زمان‌بندی و نقشه راه',
+      title: 'تیم عملیات و اسپرینت',
+      role: 'مدیریت پروژه، تسک‌ها و نقشه راه',
       theme: 'emerald',
       tools: [
         {
           id: 'planning.week',
-          name: 'برنامه‌ریز هفتگی',
-          desc: 'تقسیم هدف به برنامه پنج روز کاری',
+          name: 'مدیر اسپرینت Linear',
+          desc: 'تقسیم اهداف به تسک‌های اسپرینت و زمان‌بندی در Linear',
           kind: 'planning.week',
           accessory: 'sprout',
           enabled: true,
         },
         {
           id: 'planning.list',
-          name: 'سازنده چک‌لیست',
-          desc: 'تبدیل نیازمندی‌ها به گام‌های اجرایی',
+          name: 'تیکت‌ساز Jira',
+          desc: 'تبدیل نیازمندی‌های محصول به تیکت و چک‌لیست اجرایی',
           kind: 'planning.list',
           accessory: 'star',
           enabled: true,
         },
         {
           id: 'planning.milestone',
-          name: 'زمان‌سنج اسپرینت',
-          desc: 'تخمین نقاط عطف و تحویل‌پذیرها',
+          name: 'نقشه‌راه Productboard',
+          desc: 'تخمین نقاط عطف (Milestones) و وابستگی تحویل‌پذیرها',
           kind: 'planning.milestone',
           accessory: 'radar',
           enabled: true,
@@ -123,22 +127,22 @@
     },
     {
       templateId: 'qa',
-      title: 'اتاق کنترل کیفیت',
-      role: 'ایجنت بازبینی و ممیزی خروجی',
+      title: 'تیم مهندسی و کنترل کیفیت',
+      role: 'بازبینی کد، امنیت و پایش خطا',
       theme: 'rose',
       tools: [
         {
           id: 'qa.audit',
-          name: 'ممیز استاندارد',
-          desc: 'بررسی انسجام، خوانایی و ریسک خروجی‌ها',
+          name: 'بازبین کد GitHub PR',
+          desc: 'بررسی استاندارد کد، تست‌ها و ممیزی ریسک پیش از ادغام',
           kind: 'qa.audit',
           accessory: 'hexhud',
           enabled: true,
         },
         {
           id: 'qa.checklist',
-          name: 'تأیید پیش‌انتشار',
-          desc: 'چک‌لیست نهایی آماده تحویل به تیم',
+          name: 'پایش خطای Sentry QA',
+          desc: 'کنترل پایداری سرویس و چک‌لیست نهایی پیش‌انتشار',
           kind: 'qa.checklist',
           accessory: 'glasses',
           enabled: true,
@@ -147,22 +151,22 @@
     },
     {
       templateId: 'growth',
-      title: 'اتاق بازاریابی و رشد',
-      role: 'ایجنت پیام کلیدی و کمپین',
+      title: 'تیم رشد و بازاریابی',
+      role: 'کمپین، سئو و جذب کاربر',
       theme: 'coral',
       tools: [
         {
           id: 'growth.copy',
-          name: 'پیام‌ساز کمپین',
-          desc: 'تولید تیترها و فراخوان اقدام هدفمند',
+          name: 'کمپین‌ساز HubSpot',
+          desc: 'تدوین تیتر صفحه فرود، ایمیل کمپین و CTA هدفمند',
           kind: 'growth.copy',
           accessory: 'headphones',
           enabled: true,
         },
         {
           id: 'growth.channels',
-          name: 'توزیع کانال‌ها',
-          desc: 'پیشنهاد ترکیب کانال‌های انتشار محتوا',
+          name: 'تحلیلگر Google Ads',
+          desc: 'پیشنهاد ترکیب کانال‌های جذب و توزیع بودجه کمپین',
           kind: 'growth.channels',
           accessory: 'radar',
           enabled: true,
@@ -176,36 +180,36 @@
       {
         id: 'wf-launch',
         name: 'کمپین معرفی محصول',
-        subtitle: '۴ اتاق ایجنت متصل با اجرای موازی تحلیل و طراحی',
+        subtitle: '۴ تیم تخصصی متصل با اجرای موازی داده و طراحی',
         brief: 'اپلیکیشن هوشمند سفر نوا',
         rooms: [
           {
             id: 'room-research',
-            title: 'اتاق پژوهش و کشف',
-            role: 'ایجنت شناخت کاربر و بازار',
+            title: 'تیم پژوهش محصول',
+            role: 'پژوهشگر بازار، Dovetail و رصد رقبا',
             theme: 'sky',
             slot: 0,
             tools: [
               {
                 id: 'research.interview',
-                name: 'مصاحبه‌گر کاربر',
-                desc: 'طراحی پرسش‌های کلیدی مصاحبه عمیق',
+                name: 'تحلیلگر Dovetail',
+                desc: 'طراحی پرسش‌های مصاحبه عمیق و استخراج نیاز کاربر',
                 kind: 'research.interview',
                 accessory: 'glasses',
                 enabled: true,
               },
               {
                 id: 'research.source',
-                name: 'ارزیاب منابع',
-                desc: 'سنجش اعتبار داده‌ها و شواهد میدانی',
+                name: 'جست‌وجوی Perplexity',
+                desc: 'جست‌وجوی منابع وب، راستی‌آزمایی و استخراج شواهد',
                 kind: 'research.source',
                 accessory: 'radar',
                 enabled: true,
               },
               {
                 id: 'research.market',
-                name: 'رصد بازار',
-                desc: 'استخراج فرصت‌های تمایز نسبت به رقبا',
+                name: 'رصد رقبا Similarweb',
+                desc: 'تحلیل ترافیک رقبا و استخراج فرصت‌های تمایز بازار',
                 kind: 'research.market',
                 accessory: 'star',
                 enabled: true,
@@ -214,31 +218,31 @@
           },
           {
             id: 'room-analysis',
-            title: 'اتاق تحلیل داده',
-            role: 'ایجنت شاخص‌ها و سنجش رشد',
+            title: 'تیم داده و هوش تجاری',
+            role: 'تحلیل‌گر SQL، Mixpanel و شاخص‌های رشد',
             theme: 'indigo',
             slot: 1,
             tools: [
               {
                 id: 'analysis.stats',
-                name: 'تحلیل‌گر آمار',
-                desc: 'محاسبه شاخص‌های کلیدی و میانگین عملکرد',
+                name: 'کوئری SQL / BigQuery',
+                desc: 'اجرای تحلیل‌های آماری، KPIهای کلیدی و میانگین عملکرد',
                 kind: 'analysis.stats',
                 accessory: 'hexhud',
                 enabled: true,
               },
               {
                 id: 'analysis.change',
-                name: 'سنجش رشد',
-                desc: 'محاسبه نرخ رشد و روند تغییرات',
+                name: 'تحلیل قیف Mixpanel',
+                desc: 'سنجش نرخ تبدیل، رشد دوره‌ای و ماندگاری کاربران',
                 kind: 'analysis.change',
                 accessory: 'radar',
                 enabled: true,
               },
               {
                 id: 'analysis.pattern',
-                name: 'کاشف الگو',
-                desc: 'شناسایی گلوگاه‌ها و نقاط پرت رفتاری',
+                name: 'تحلیلگر Google Sheets',
+                desc: 'شناسایی گلوگاه‌ها و ناهنجاری‌های عددی در جداول',
                 kind: 'analysis.pattern',
                 accessory: 'glasses',
                 enabled: true,
@@ -247,31 +251,31 @@
           },
           {
             id: 'room-design',
-            title: 'اتاق استودیو طراحی',
-            role: 'ایجنت هویت بصری و تجربه کاربری',
+            title: 'تیم طراحی UI/UX',
+            role: 'طراح Figma، معماری جریان و بریف محصول',
             theme: 'coral',
             slot: 2,
             tools: [
               {
                 id: 'design.palette',
-                name: 'پالت‌ساز رنگ',
-                desc: 'تولید سه رنگ هماهنگ از هویت پروژه',
+                name: 'توکن رنگ Figma',
+                desc: 'تولید پالت رنگ هماهنگ با کنتراست WCAG برای Figma',
                 kind: 'design.palette',
                 accessory: 'beret',
                 enabled: true,
               },
               {
                 id: 'design.brief',
-                name: 'بریف هویت بصری',
-                desc: 'تدوین لحن، مخاطب و ساختار بصری',
+                name: 'سندساز محصول Notion',
+                desc: 'تدوین PRD، لحن برند و مشخصات فنی در Notion',
                 kind: 'design.brief',
                 accessory: 'stylus',
                 enabled: true,
               },
               {
                 id: 'design.layout',
-                name: 'چیدمان رابط',
-                desc: 'طراحی سلسله‌مراتب صفحات کلیدی',
+                name: 'وایرفریم‌ساز Miro',
+                desc: 'طراحی معماری اطلاعات و سلسله‌مراتب صفحات کلیدی',
                 kind: 'design.layout',
                 accessory: 'hexhud',
                 enabled: true,
@@ -280,31 +284,31 @@
           },
           {
             id: 'room-writing',
-            title: 'اتاق نگارش و انتشار',
-            role: 'ایجنت تولید محتوا و بسته‌بندی نهایی',
+            title: 'تیم محتوا و انتشار',
+            role: 'کارشناس سئو Ahrefs، کپی‌رایتینگ و Slack',
             theme: 'teal',
             slot: 3,
             tools: [
               {
                 id: 'writing.outline',
-                name: 'طرح کلی مقاله',
-                desc: 'چیدمان روایت و ساختار محتوای معرفی',
+                name: 'کپی‌رایتینگ Notion Docs',
+                desc: 'نگارش سناریو، تیترها و ساختار محتوای معرفی محصول',
                 kind: 'writing.outline',
                 accessory: 'headphones',
                 enabled: true,
               },
               {
                 id: 'writing.count',
-                name: 'ویراستار و سنجش',
-                desc: 'کنترل خوانایی و شمارش واژگان خروجی',
+                name: 'سئو و ویرایش Ahrefs',
+                desc: 'کنترل خوانایی، کلمات کلیدی سئو و شمارش دقیق واژگان',
                 kind: 'writing.count',
                 accessory: 'stylus',
                 enabled: true,
               },
               {
                 id: 'writing.publish',
-                name: 'بسته‌بندی تحویل',
-                desc: 'تجمیع خروجی اتاق‌ها در سند نهایی',
+                name: 'ارسال خروجی به Slack',
+                desc: 'تجمیع گزارش اتاق‌ها و ارسال بسته نهایی در Slack',
                 kind: 'writing.publish',
                 accessory: 'star',
                 enabled: true,
@@ -322,28 +326,28 @@
       {
         id: 'wf-sprint',
         name: 'برنامه‌ریزی اسپرینت',
-        subtitle: '۳ اتاق زنجیره‌ای از کشف نیاز تا تحویل اسپرینت',
+        subtitle: '۳ تیم زنجیره‌ای از پژوهش تا تحویل در Linear',
         brief: 'بازطراحی صفحه پرداخت و سبد خرید',
         rooms: [
           {
             id: 'room-res-s',
-            title: 'اتاق پژوهش و کشف',
-            role: 'ایجنت شناخت نقاط اصطکاک',
+            title: 'تیم پژوهش محصول',
+            role: 'پژوهشگر نقاط اصطکاک با Dovetail',
             theme: 'sky',
             slot: 0,
             tools: [
               {
                 id: 'research.interview',
-                name: 'مصاحبه‌گر کاربر',
-                desc: 'استخراج دردهای واقعی مشتریان',
+                name: 'تحلیلگر Dovetail',
+                desc: 'استخراج دردهای واقعی مشتریان از مصاحبه‌ها',
                 kind: 'research.interview',
                 accessory: 'glasses',
                 enabled: true,
               },
               {
                 id: 'research.source',
-                name: 'ارزیاب شواهد',
-                desc: 'اولویت‌بندی یافته‌های میدانی',
+                name: 'جست‌وجوی Perplexity',
+                desc: 'اولویت‌بندی یافته‌ها و مقایسه استانداردهای پرداخت',
                 kind: 'research.source',
                 accessory: 'radar',
                 enabled: true,
@@ -352,31 +356,31 @@
           },
           {
             id: 'room-plan-s',
-            title: 'اتاق برنامه‌ریزی',
-            role: 'ایجنت زمان‌بندی و نقشه راه',
+            title: 'تیم عملیات و اسپرینت',
+            role: 'مدیر پروژه Linear، Jira و نقشه راه',
             theme: 'emerald',
             slot: 1,
             tools: [
               {
                 id: 'planning.week',
-                name: 'برنامه‌ریز هفتگی',
-                desc: 'تقسیم تسک‌ها در پنج روز کاری',
+                name: 'مدیر اسپرینت Linear',
+                desc: 'تقسیم تسک‌های اسپرینت در پنج روز کاری',
                 kind: 'planning.week',
                 accessory: 'sprout',
                 enabled: true,
               },
               {
                 id: 'planning.list',
-                name: 'سازنده چک‌لیست',
-                desc: 'ایجاد فهرست کارهای قابل تحویل',
+                name: 'تیکت‌ساز Jira',
+                desc: 'ایجاد تیکت‌ها و چک‌لیست معیار پذیرش',
                 kind: 'planning.list',
                 accessory: 'star',
                 enabled: true,
               },
               {
                 id: 'planning.milestone',
-                name: 'زمان‌سنج اسپرینت',
-                desc: 'تعیین نقاط کنترل و ریسک‌ها',
+                name: 'نقشه‌راه Productboard',
+                desc: 'تعیین نقاط عطف و کنترل ریسک تحویل',
                 kind: 'planning.milestone',
                 accessory: 'radar',
                 enabled: true,
@@ -385,23 +389,23 @@
           },
           {
             id: 'room-wri-s',
-            title: 'اتاق مستندسازی',
-            role: 'ایجنت جمع‌بندی و ابلاغ تیمی',
+            title: 'تیم مستندسازی',
+            role: 'تدوین سند در Notion و ابلاغ به Slack',
             theme: 'teal',
             slot: 3,
             tools: [
               {
                 id: 'writing.outline',
-                name: 'سند اسپرینت',
-                desc: 'نگارش ساختار رسمی برنامه اجرا',
+                name: 'سندساز Notion Docs',
+                desc: 'نگارش سند رسمی و ساختار برنامه اجرا',
                 kind: 'writing.outline',
                 accessory: 'headphones',
                 enabled: true,
               },
               {
                 id: 'writing.publish',
-                name: 'بسته‌بندی تحویل',
-                desc: 'تولید گزارش آماده اشتراک‌گذاری',
+                name: 'ارسال خروجی به Slack',
+                desc: 'تولید و انتشار گزارش اسپرینت در کانال تیم',
                 kind: 'writing.publish',
                 accessory: 'star',
                 enabled: true,
@@ -417,28 +421,28 @@
       {
         id: 'wf-audit',
         name: 'گزارش رشد و ممیزی',
-        subtitle: '۳ اتاق تحلیلی برای سنجش داده‌ها و خروجی مدیریتی',
+        subtitle: '۳ تیم تخصصی برای تحلیل SQL، QA و گزارش هیئت‌مدیره',
         brief: 'گزارش عملکرد فصل پاییز · رشد از ۸۰ به ۱۲۰',
         rooms: [
           {
             id: 'room-ana-a',
-            title: 'اتاق تحلیل داده',
-            role: 'ایجنت اعداد و درصد تغییرات',
+            title: 'تیم داده و هوش تجاری',
+            role: 'تحلیل‌گر BigQuery و قیف Mixpanel',
             theme: 'indigo',
             slot: 0,
             tools: [
               {
                 id: 'analysis.stats',
-                name: 'تحلیل‌گر آمار',
-                desc: 'محاسبه جمع و میانگین شاخص‌ها',
+                name: 'کوئری SQL / BigQuery',
+                desc: 'محاسبه جمع، میانگین و شاخص‌های کلیدی',
                 kind: 'analysis.stats',
                 accessory: 'hexhud',
                 enabled: true,
               },
               {
                 id: 'analysis.change',
-                name: 'سنجش رشد',
-                desc: 'محاسبه دقیق درصد رشد دوره‌ای',
+                name: 'تحلیل قیف Mixpanel',
+                desc: 'محاسبه دقیق نرخ رشد و تبدیل دوره‌ای',
                 kind: 'analysis.change',
                 accessory: 'radar',
                 enabled: true,
@@ -447,23 +451,23 @@
           },
           {
             id: 'room-qa-a',
-            title: 'اتاق کنترل کیفیت',
-            role: 'ایجنت راستی‌آزمایی و ممیزی',
+            title: 'تیم مهندسی و کنترل کیفیت',
+            role: 'بازبین GitHub PR و ممیزی Sentry',
             theme: 'rose',
             slot: 1,
             tools: [
               {
                 id: 'qa.audit',
-                name: 'ممیز استاندارد',
-                desc: 'کنترل صحت ارقام و تطابق با هدف',
+                name: 'بازبین کد GitHub PR',
+                desc: 'کنترل صحت ارقام، کد و تطابق با هدف',
                 kind: 'qa.audit',
                 accessory: 'glasses',
                 enabled: true,
               },
               {
                 id: 'qa.checklist',
-                name: 'تأیید مدیریتی',
-                desc: 'چک‌لیست آمادگی ارائه به هیئت‌مدیره',
+                name: 'پایش خطای Sentry QA',
+                desc: 'تأیید نهایی کیفیت و آمادگی گزارش مدیریتی',
                 kind: 'qa.checklist',
                 accessory: 'star',
                 enabled: true,
@@ -472,23 +476,23 @@
           },
           {
             id: 'room-des-a',
-            title: 'اتاق ارائه بصری',
-            role: 'ایجنت رنگ‌بندی و چیدمان گزارش',
+            title: 'تیم طراحی ارائه',
+            role: 'سیستم طراحی Figma و اسلاید Notion',
             theme: 'coral',
             slot: 2,
             tools: [
               {
                 id: 'design.palette',
-                name: 'پالت‌ساز رنگ',
-                desc: 'انتخاب رنگ‌های خوانا برای نمودارها',
+                name: 'توکن رنگ Figma',
+                desc: 'انتخاب رنگ‌های استاندارد برای نمودارها در Figma',
                 kind: 'design.palette',
                 accessory: 'beret',
                 enabled: true,
               },
               {
                 id: 'design.brief',
-                name: 'ساختار اسلاید',
-                desc: 'طراحی چیدمان صفحات گزارش نهایی',
+                name: 'سندساز محصول Notion',
+                desc: 'طراحی ساختار صفحات و اسلایدهای گزارش نهایی',
                 kind: 'design.brief',
                 accessory: 'stylus',
                 enabled: true,
@@ -602,8 +606,43 @@
     return -1;
   }
 
+  function createWorkflow(state, { name, brief, subtitle, workspaceId } = {}) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return { ok: false, error: 'نام ورک‌فلو را وارد کنید.', state };
+    }
+    const wf = {
+      id: `wf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      workspaceId: workspaceId || null,
+      name: cleanName,
+      subtitle: String(subtitle || 'بوم گرافیکی ورک‌فلو').trim(),
+      brief: String(brief || '').trim(),
+      rooms: [],
+      edges: [],
+    };
+    const nextState = {
+      workflows: [...(state?.workflows || []), wf],
+      activeWorkflowId: wf.id,
+    };
+    return { ok: true, error: '', workflow: wf, state: nextState };
+  }
+
+  function deleteWorkflow(state, workflowId) {
+    const nextWorkflows = (state?.workflows || []).filter((w) => w.id !== workflowId);
+    const nextActive = nextWorkflows.some((w) => w.id === state?.activeWorkflowId)
+      ? state.activeWorkflowId
+      : nextWorkflows[0]?.id || null;
+    return { ok: true, state: { workflows: nextWorkflows, activeWorkflowId: nextActive } };
+  }
+
   function addRoomToWorkflow(workflow, spec) {
-    const slot = nextFreeSlot(workflow.rooms);
+    const usedSlots = new Set(workflow.rooms.map((r) => r.slot));
+    const hasRequestedSlot =
+      Number.isInteger(spec?.slot) &&
+      spec.slot >= 0 &&
+      spec.slot < CAMPUS_SLOTS.length &&
+      !usedSlots.has(spec.slot);
+    const slot = hasRequestedSlot ? spec.slot : nextFreeSlot(workflow.rooms);
     if (slot < 0) {
       return { ok: false, error: 'حداکثر ۶ اتاق هم‌زمان در یک ورک‌فلو پشتیبانی می‌شود.', workflow };
     }
@@ -614,32 +653,31 @@
     const next = clone(workflow);
     const id = `room-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     const theme = THEME_PALETTES[spec.theme] ? spec.theme : 'emerald';
-    const tools =
-      Array.isArray(spec.tools) && spec.tools.length > 0
-        ? clone(spec.tools).slice(0, 4)
-        : [
-            {
-              id: `${id}.tool1`,
-              name: 'بات پردازشگر اصلی',
-              desc: 'اجرای خودکار وظیفه اصلی این اتاق',
-              kind: 'custom',
-              accessory: BOT_ACCESSORIES[slot % BOT_ACCESSORIES.length],
-              enabled: true,
-            },
-            {
-              id: `${id}.tool2`,
-              name: 'بات کنترل خروجی',
-              desc: 'جمع‌بندی و آماده‌سازی خروجی برای اتاق بعدی',
-              kind: 'custom',
-              accessory: BOT_ACCESSORIES[(slot + 2) % BOT_ACCESSORIES.length],
-              enabled: true,
-            },
-          ];
+    const tools = Array.isArray(spec.tools)
+      ? clone(spec.tools).slice(0, 4)
+      : [
+          {
+            id: `${id}.tool1`,
+            name: 'ایجنت پژوهش و Notion',
+            desc: 'تحلیل هدف ورودی و تدوین خلاصه ساختاریافته در Notion',
+            kind: 'custom',
+            accessory: BOT_ACCESSORIES[slot % BOT_ACCESSORIES.length],
+            enabled: true,
+          },
+          {
+            id: `${id}.tool2`,
+            name: 'کنترل کیفیت و Slack',
+            desc: 'بازبینی خروجی و ارسال گزارش آماده به مرحله بعدی',
+            kind: 'custom',
+            accessory: BOT_ACCESSORIES[(slot + 2) % BOT_ACCESSORIES.length],
+            enabled: true,
+          },
+        ];
 
     next.rooms.push({
       id,
       title,
-      role: String(spec.role || 'ایجنت تخصصی ورک‌فلو').trim(),
+      role: String(spec.role || 'تیم تخصصی ورک‌فلو').trim(),
       theme,
       slot,
       tools,
@@ -656,9 +694,6 @@
   }
 
   function removeRoomFromWorkflow(workflow, roomId) {
-    if (workflow.rooms.length <= 1) {
-      return { ok: false, error: 'ورک‌فلو باید حداقل یک اتاق فعال داشته باشد.', workflow };
-    }
     const next = clone(workflow);
     next.rooms = next.rooms.filter((r) => r.id !== roomId);
     next.edges = next.edges.filter((e) => e.from !== roomId && e.to !== roomId);
@@ -668,19 +703,19 @@
   function addToolBotToRoom(workflow, roomId, toolSpec) {
     const name = String(toolSpec?.name || '').trim();
     if (!name) {
-      return { ok: false, error: 'نام بات ابزار را وارد کنید.', workflow };
+      return { ok: false, error: 'نام ایجنت یا ابزار را وارد کنید.', workflow };
     }
     const next = clone(workflow);
     const room = next.rooms.find((r) => r.id === roomId);
     if (!room) return { ok: false, error: 'اتاق موردنظر پیدا نشد.', workflow };
     if (room.tools.length >= 4) {
-      return { ok: false, error: 'در هر اتاق حداکثر ۴ بات ابزار قرار می‌گیرد.', workflow };
+      return { ok: false, error: 'در هر اتاق حداکثر ۴ ایجنت و ابزار قرار می‌گیرد.', workflow };
     }
-    const id = `${roomId}.t${Date.now().toString(36)}`;
+    const id = `${roomId}.t${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 4)}`;
     room.tools.push({
       id,
       name,
-      desc: String(toolSpec.desc || 'ابزار تخصصی برای پردازش مرحله این اتاق').trim(),
+      desc: String(toolSpec.desc || 'ابزار تخصصی متصل به این اتاق کار').trim(),
       kind: toolSpec.kind || 'custom',
       accessory: BOT_ACCESSORIES.includes(toolSpec.accessory)
         ? toolSpec.accessory
@@ -694,9 +729,6 @@
     const next = clone(workflow);
     const room = next.rooms.find((r) => r.id === roomId);
     if (!room) return { ok: false, error: 'اتاق پیدا نشد.', workflow };
-    if (room.tools.length <= 1) {
-      return { ok: false, error: 'هر اتاق باید حداقل یک بات ابزار داشته باشد.', workflow };
-    }
     room.tools = room.tools.filter((t) => t.id !== toolId);
     return { ok: true, error: '', workflow: next };
   }
@@ -706,7 +738,7 @@
     const room = next.rooms.find((r) => r.id === roomId);
     if (!room) return { ok: false, error: 'اتاق پیدا نشد.', workflow };
     const tool = room.tools.find((t) => t.id === toolId);
-    if (!tool) return { ok: false, error: 'بات ابزار پیدا نشد.', workflow };
+    if (!tool) return { ok: false, error: 'ایجنت موردنظر پیدا نشد.', workflow };
     tool.enabled = !tool.enabled;
     return { ok: true, enabled: tool.enabled, workflow: next };
   }
@@ -719,19 +751,19 @@
     if (kind === 'research.interview') {
       return {
         title: tool.name,
-        text: `سوالات مصاحبه برای «${cleanBrief}»:\n۱. مهم‌ترین چالش کاربر در مواجهه با ${cleanBrief} چیست؟\n۲. آخرین بار برای حل آن چه راه‌حلی امتحان شد؟\n۳. کدام ویژگی بیشترین ارزش فوری را ایجاد می‌کند؟`,
+        text: `خروجی Dovetail برای «${cleanBrief}»:\n۱. مهم‌ترین چالش کاربر در مواجهه با ${cleanBrief} چیست؟\n۲. آخرین بار برای حل آن چه راه‌حلی امتحان شد؟\n۳. کدام قابلیت بیشترین ارزش فوری را ایجاد می‌کند؟`,
       };
     }
     if (kind === 'research.source') {
       return {
         title: tool.name,
-        text: `ارزیابی شواهد «${cleanBrief}»:\n✓ اعتبار منابع اولیه و تاریخ انتشار بررسی شد\n✓ ۳ نقطه تمایز کلیدی از داده‌های میدانی استخراج شد\n✓ آماده انتقال به اتاق‌های تحلیل و طراحی`,
+        text: `جست‌وجوی وب و راستی‌آزمایی Perplexity برای «${cleanBrief}»:\n✓ اعتبار منابع اولیه و تاریخ انتشار بررسی شد\n✓ ۳ نکته قابل استناد از داده‌های میدانی استخراج شد\n✓ آماده انتقال به تیم تحلیل و طراحی`,
       };
     }
     if (kind === 'research.market') {
       return {
         title: tool.name,
-        text: `رصد بازار برای «${cleanBrief}»:\n• شکاف اصلی بازار: تجربه سریع، ساده و یکپارچه\n• فرصت کلیدی: خودکارسازی جریان‌های تکراری تیم`,
+        text: `گزارش Similarweb برای «${cleanBrief}»:\n• شکاف اصلی بازار: تجربه سریع، ساده و یکپارچه\n• فرصت کلیدی: خودکارسازی جریان‌های تکراری تیم`,
       };
     }
     if (kind === 'analysis.stats') {
@@ -740,7 +772,7 @@
       const avg = sum / values.length;
       return {
         title: tool.name,
-        text: `شاخص‌های آماری «${cleanBrief}»:\nتعداد نمونه‌ها: ${faNum(values.length)} · مجموع: ${faNum(sum)} · میانگین: ${faNum(avg)}`,
+        text: `نتیجه کوئری BigQuery / SQL برای «${cleanBrief}»:\nتعداد رکورد: ${faNum(values.length)} · مجموع: ${faNum(sum)} · میانگین: ${faNum(avg)}`,
       };
     }
     if (kind === 'analysis.change') {
@@ -749,13 +781,13 @@
       const pct = ((b - a) / Math.abs(a)) * 100;
       return {
         title: tool.name,
-        text: `نرخ تغییر نسبت به مبنا (${faNum(a)} ← ${faNum(b)}):\nرشد خالص ${faNum(pct)}٪ با روند صعودی پایدار`,
+        text: `گزارش قیف Mixpanel (${faNum(a)} ← ${faNum(b)}):\nرشد خالص ${faNum(pct)}٪ با روند صعودی پایدار در نرخ تبدیل`,
       };
     }
     if (kind === 'analysis.pattern') {
       return {
         title: tool.name,
-        text: `الگوهای کشف‌شده برای «${cleanBrief}»:\n• بیشترین درگیری کاربران در گام اول ورود ثبت شده است\n• بهینه‌سازی مرحله راهنما می‌تواند تبدیل را ۲۴٪ افزایش دهد`,
+        text: `تحلیل جدول Google Sheets برای «${cleanBrief}»:\n• بیشترین درگیری کاربران در گام اول ثبت شده است\n• بهینه‌سازی مرحله راهنما می‌تواند تبدیل را ۲۴٪ افزایش دهد`,
       };
     }
     if (kind === 'design.palette') {
@@ -767,70 +799,70 @@
       ];
       return {
         title: tool.name,
-        text: `پالت رنگ پیشنهادی برای «${cleanBrief}»:\n` + swatches.map((s) => `${s.label}: ${s.color}`).join('\n'),
+        text: `توکن‌های پالت رنگ Figma برای «${cleanBrief}»:\n` + swatches.map((s) => `${s.label}: ${s.color}`).join('\n'),
         swatches,
       };
     }
     if (kind === 'design.brief') {
       return {
         title: tool.name,
-        text: `بریف هویت بصری «${cleanBrief}»:\n• حس و لحن: مدرن، شفاف و حرفه‌ای\n• مخاطب هدف: تیم‌های محصول و کارشناسان خلاق\n• خروجی کلیدی: صفحه اصلی، کارت‌های تعاملی و راهنمای رنگ`,
+        text: `سند محصول Notion (PRD) برای «${cleanBrief}»:\n• حس و لحن: مدرن، شفاف و حرفه‌ای\n• مخاطب هدف: تیم‌های محصول و کارشناسان فنی\n• خروجی کلیدی: صفحه اصلی، کامپوننت‌های تعاملی و راهنمای سیستم طراحی`,
       };
     }
     if (kind === 'design.layout') {
       return {
         title: tool.name,
-        text: `ساختار رابط «${cleanBrief}»:\n• نوار ناوبری سه‌بخشی مینیمال\n• بوم اصلی متمرکز با سلسله‌مراتب واضح\n• پنل جزئیات کشویی برای ابزارها و خروجی‌ها`,
+        text: `وایرفریم Miro برای «${cleanBrief}»:\n• نوار ناوبری مینیمال با مسیر واضح\n• بوم اصلی متمرکز با سلسله‌مراتب استاندارد\n• پنل جزئیات کشویی برای ابزارها و گزارش‌ها`,
       };
     }
     if (kind === 'planning.week') {
       return {
         title: tool.name,
-        text: `برنامه هفتگی «${cleanBrief}»:\nشنبه: تعریف هدف و ورودی‌ها\nیکشنبه: طراحی ساختار و منابع\nدوشنبه: پیاده‌سازی نسخه اول\nسه‌شنبه: آزمون و بازبینی تیمی\nچهارشنبه: تحویل نهایی`,
+        text: `اسپرینت Linear برای «${cleanBrief}»:\nشنبه: تعریف Scope و ورودی‌ها\nیکشنبه: طراحی معماری و منابع\nدوشنبه: پیاده‌سازی نسخه اول\nسه‌شنبه: بررسی کد و QA\nچهارشنبه: تحویل نهایی`,
       };
     }
     if (kind === 'planning.list') {
       return {
         title: tool.name,
-        text: `چک‌لیست اجرایی «${cleanBrief}»:\n□ تایید نیازمندی‌های اصلی\n□ اتصال ابزارهای کلیدی هر اتاق\n□ بررسی کیفیت خروجی نهایی`,
+        text: `تیکت‌های Jira برای «${cleanBrief}»:\n□ تأیید نیازمندی‌های اصلی در PRD\n□ اتصال ابزارهای کلیدی و APIها\n□ بررسی کیفیت و تست نهایی پیش از انتشار`,
       };
     }
     if (kind === 'planning.milestone') {
       return {
         title: tool.name,
-        text: `نقاط عطف اسپرینت «${cleanBrief}»:\n• فاز ۱ (روز دوم): تایید معماری و طرح\n• فاز ۲ (روز چهارم): تست یکپارچه\n• فاز ۳ (روز پنجم): انتشار رسمی`,
+        text: `نقشه راه Productboard برای «${cleanBrief}»:\n• فاز ۱ (روز دوم): تأیید معماری و طرح Figma\n• فاز ۲ (روز چهارم): تست یکپارچه و رفع باگ\n• فاز ۳ (روز پنجم): انتشار رسمی`,
       };
     }
-    if (kind === 'writing.outline') {
+    if (kind === 'writing.outline' || kind === 'writing.draft') {
       return {
         title: tool.name,
-        text: `طرح کلی محتوای «${cleanBrief}»:\n۱. شروع با مسئله ملموس کاربر\n۲. معرفی راهکار هوشمند و تمایز کلیدی\n۳. نمایش نتایج عددی و طراحی بصری\n۴. دعوت به اقدام شفاف و سریع`,
+        text: `ساختار محتوا در Notion Docs برای «${cleanBrief}»:\n۱. شروع با مسئله واقعی کاربر\n۲. معرفی راهکار و تمایز کلیدی محصول\n۳. نمایش نتایج عددی و شاخص‌های واقعی\n۴. دعوت به اقدام شفاف و سریع`,
       };
     }
-    if (kind === 'writing.count') {
+    if (kind === 'writing.count' || kind === 'writing.summary') {
       const sample = (upstreamSummary || cleanBrief).trim();
       const words = sample.match(/[\p{L}\p{N}]+(?:‌[\p{L}\p{N}]+)*/gu)?.length || 1;
       return {
         title: tool.name,
-        text: `پایش ویراستاری: ${faNum(words)} واژه بررسی شد · لحن یکدست و خوانایی بالا تایید شد.`,
+        text: `گزارش Ahrefs SEO: ${faNum(words)} واژه بررسی شد · چگالی کلمات کلیدی و خوانایی متن تأیید شد.`,
       };
     }
-    if (kind === 'writing.publish') {
+    if (kind === 'writing.publish' || kind === 'writing.checklist') {
       return {
         title: tool.name,
-        text: `بسته تحویل نهایی «${cleanBrief}» آماده شد:\nتمامی خروجی‌های اتاق‌های بالادست تجمیع و برای انتشار نهایی مرتب شدند.`,
+        text: `بسته نهایی «${cleanBrief}» آماده شد و خلاصه خروجی‌ها برای ارسال به کانال Slack تیم مرتب گردید.`,
       };
     }
     if (kind === 'qa.audit' || kind === 'qa.checklist') {
       return {
         title: tool.name,
-        text: `بازبینی کیفیت «${cleanBrief}»:\n✓ هماهنگی پیام و داده‌ها تایید شد\n✓ هیچ تناقض یا گلوگاه بحرانی مشاهده نشد`,
+        text: `ممیزی کیفیت GitHub / Sentry برای «${cleanBrief}»:\n✓ هماهنگی کد، متن و داده‌ها تأیید شد\n✓ هیچ خطای بحرانی یا ریسک انتشار مشاهده نشد`,
       };
     }
     if (kind === 'growth.copy' || kind === 'growth.channels') {
       return {
         title: tool.name,
-        text: `پیشنهاد رشد برای «${cleanBrief}»:\n• تیتر اصلی: «${cleanBrief} — هوشمندتر، سریع‌تر، یکپارچه»\n• کانال‌های پیشنهادی: صفحه فرود، خبرنامه و شبکه لینکدین`,
+        text: `کمپین HubSpot / Google Ads برای «${cleanBrief}»:\n• تیتر پیشنهادی: «${cleanBrief} — دقیق‌تر، سریع‌تر، یکپارچه»\n• کانال‌های پیشنهادی: صفحه فرود، خبرنامه و تبلیغات جست‌وجو`,
       };
     }
     return {
@@ -845,18 +877,17 @@
       const raw = store && store.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.workflows) && parsed.workflows.length > 0) {
+        if (parsed && Array.isArray(parsed.workflows)) {
           const activeId = parsed.workflows.some((w) => w.id === parsed.activeWorkflowId)
             ? parsed.activeWorkflowId
-            : parsed.workflows[0].id;
+            : parsed.workflows[0]?.id || null;
           return { workflows: parsed.workflows, activeWorkflowId: activeId };
         }
       }
     } catch {
-      // Fall back to default seeded workflows.
+      // Fall back to empty state on fresh launch.
     }
-    const defaults = createDefaultWorkflows();
-    return { workflows: defaults, activeWorkflowId: defaults[0].id };
+    return createEmptyState();
   }
 
   function saveState(state, storage) {
@@ -875,7 +906,10 @@
     THEME_PALETTES,
     BOT_ACCESSORIES,
     ROOM_TEMPLATES,
+    createEmptyState,
     createDefaultWorkflows,
+    createWorkflow,
+    deleteWorkflow,
     validateWorkflowGraph,
     wouldCreateCycle,
     addEdge,

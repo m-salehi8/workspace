@@ -9,7 +9,7 @@
     root.NovaPlatformStore = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
-  const PLATFORM_STORAGE_KEY = 'nova_platform_final_v1';
+  const PLATFORM_STORAGE_KEY = 'nova_platform_final_v2';
 
   const WORKSPACES = [
     {
@@ -35,129 +35,129 @@
   const TOOL_CATALOG = [
     {
       id: 'research.interview',
-      name: 'مصاحبه‌گر کاربر',
+      name: 'تحلیلگر Dovetail',
       category: 'پژوهش',
-      desc: 'طراحی راهنمای مصاحبه عمیق، پرسش‌های پیگیری و سناریوی تست کاربردپذیری',
+      desc: 'طراحی راهنمای مصاحبه عمیق و استخراج بینش از مصاحبه‌های کاربری در Dovetail',
       kind: 'research.interview',
       accessory: 'glasses',
     },
     {
       id: 'research.source',
-      name: 'ارزیاب منابع',
+      name: 'جست‌وجوی Perplexity',
       category: 'پژوهش',
-      desc: 'ممیزی اعتبار شواهد میدانی، استخراج نکات قابل استناد و تفکیک فرض از داده',
+      desc: 'جست‌وجوی زنده منابع وب، اعتبارسنجی شواهد و تفکیک فرض از داده مستند',
       kind: 'research.source',
       accessory: 'radar',
     },
     {
       id: 'research.market',
-      name: 'رصد بازار',
+      name: 'رصد رقبا Similarweb',
       category: 'پژوهش',
-      desc: 'مقایسه رقبا، کشف شکاف‌های بازار و پیشنهاد ارزش متمایز محصول',
+      desc: 'مقایسه ترافیک رقبا، کشف شکاف‌های بازار و پیشنهاد ارزش متمایز محصول',
       kind: 'research.market',
       accessory: 'star',
     },
     {
       id: 'analysis.stats',
-      name: 'تحلیل‌گر آمار',
+      name: 'کوئری SQL / BigQuery',
       category: 'تحلیل',
-      desc: 'تحلیل شاخص‌های کلیدی عملکرد، میانگین‌ها، انحراف معیار و خلاصه مدیریتی',
+      desc: 'اجرای کوئری روی جداول داده، محاسبه KPIهای محصول و استخراج خلاصه مدیریتی',
       kind: 'analysis.stats',
       accessory: 'hexhud',
     },
     {
       id: 'analysis.change',
-      name: 'سنجش رشد',
+      name: 'تحلیل قیف Mixpanel',
       category: 'تحلیل',
-      desc: 'محاسبه نرخ رشد دوره‌ای، تحلیل قیف تبدیل و پیش‌بینی روند فصل بعد',
+      desc: 'سنجش نرخ تبدیل، نرخ رشد دوره‌ای و تحلیل ماندگاری کاربران در Mixpanel',
       kind: 'analysis.change',
       accessory: 'radar',
     },
     {
       id: 'analysis.pattern',
-      name: 'کاشف الگو',
+      name: 'تحلیلگر Google Sheets',
       category: 'تحلیل',
-      desc: 'شناسایی گلوگاه‌های تجربه کاربری، ریزش کاربران و الگوهای رفتاری پنهان',
+      desc: 'شناسایی گلوگاه‌های تجربه کاربری، ریزش کاربران و الگوهای عددی در شیت‌ها',
       kind: 'analysis.pattern',
       accessory: 'glasses',
     },
     {
       id: 'design.palette',
-      name: 'پالت‌ساز رنگ',
+      name: 'توکن رنگ Figma',
       category: 'طراحی',
-      desc: 'تولید سیستم رنگی هماهنگ با کنتراست استاندارد WCAG و کدهای دقیق',
+      desc: 'تولید سیستم رنگی با کنتراست استاندارد WCAG و خروجی آماده برای Figma',
       kind: 'design.palette',
       accessory: 'beret',
     },
     {
       id: 'design.brief',
-      name: 'بریف هویت بصری',
+      name: 'سندساز محصول Notion',
       category: 'طراحی',
-      desc: 'تدوین لحن بصری، تایپوگرافی، چیدمان و دستورالعمل طراحی صفحه',
+      desc: 'تدوین PRD، لحن برند، مشخصات فنی و ساختار طراحی صفحه در Notion',
       kind: 'design.brief',
       accessory: 'stylus',
     },
     {
       id: 'design.layout',
-      name: 'چیدمان رابط',
+      name: 'وایرفریم‌ساز Miro',
       category: 'طراحی',
-      desc: 'پیشنهاد معماری اطلاعات، سلسله‌مراتب صفحات کلیدی و جریان کاربری',
+      desc: 'پیشنهاد معماری اطلاعات، جریان کاربری و سلسله‌مراتب صفحات کلیدی',
       kind: 'design.layout',
       accessory: 'hexhud',
     },
     {
       id: 'writing.draft',
-      name: 'نویسنده کمپین',
+      name: 'کمپین‌ساز HubSpot',
       category: 'نگارش',
-      desc: 'نگارش متن صفحه فرود، تیترهای ارزش‌آفرین و پیام‌های کلیدی محصول',
+      desc: 'نگارش متن صفحه فرود، تیترهای ارزش‌آفرین و سناریوی ایمیل کمپین در HubSpot',
       kind: 'writing.draft',
       accessory: 'headphones',
     },
     {
       id: 'writing.summary',
-      name: 'خلاصه‌ساز مدیریتی',
+      name: 'سئو و ویرایش Ahrefs',
       category: 'نگارش',
-      desc: 'تبدیل گزارش‌های طولانی به خلاصه اجرایی یک‌صفحه‌ای و قابل تصمیم‌گیری',
+      desc: 'تحقیق کلمات کلیدی، بهینه‌سازی خوانایی و خلاصه‌سازی گزارش‌های سئو',
       kind: 'writing.summary',
       accessory: 'stylus',
     },
     {
       id: 'writing.checklist',
-      name: 'بسته‌بندی انتشار',
+      name: 'ارسال خروجی به Slack',
       category: 'نگارش',
-      desc: 'آماده‌سازی چک‌لیست نهایی، متون شبکه اجتماعی و بسته تحویل به تیم',
+      desc: 'تجمیع گزارش تیم‌ها، آماده‌سازی چک‌لیست نهایی و انتشار خودکار در Slack',
       kind: 'writing.checklist',
       accessory: 'star',
     },
     {
       id: 'planning.week',
-      name: 'برنامه‌ریز هفتگی',
+      name: 'مدیر اسپرینت Linear',
       category: 'برنامه‌ریزی',
-      desc: 'تقسیم هدف پروژه به برنامه دقیق پنج روز کاری با تحویل‌پذیر مشخص',
+      desc: 'تقسیم هدف پروژه به تسک‌های اسپرینت و تخصیص دقیق در Linear',
       kind: 'planning.week',
       accessory: 'sprout',
     },
     {
       id: 'planning.list',
-      name: 'سازنده چک‌لیست',
+      name: 'تیکت‌ساز Jira',
       category: 'برنامه‌ریزی',
-      desc: 'تبدیل نیازمندی‌های محصول به تسک‌های اجرایی و اولویت‌بندی اسپرینت',
+      desc: 'تبدیل نیازمندی‌های محصول به تیکت‌های اجرایی و اولویت‌بندی اسپرینت در Jira',
       kind: 'planning.list',
       accessory: 'star',
     },
     {
       id: 'qa.audit',
-      name: 'ممیز استاندارد',
+      name: 'بازبین کد GitHub PR',
       category: 'کنترل کیفیت',
-      desc: 'بازبینی کیفیت خروجی‌ها، کشف تناقض‌های متنی و ارزیابی ریسک انتشار',
+      desc: 'بازبینی استاندارد کد، کشف خطاهای منطقی و ارزیابی ریسک پیش از Merge',
       kind: 'qa.audit',
       accessory: 'hexhud',
     },
     {
       id: 'qa.checklist',
-      name: 'تأیید پیش‌انتشار',
+      name: 'پایش خطای Sentry QA',
       category: 'کنترل کیفیت',
-      desc: 'ارزیابی معیارهای آمادگی انتشار و صدور گزارش تأیید نهایی',
+      desc: 'ارزیابی پایداری، رصد خطاهای محیط تولید و صدور گزارش تأیید پیش‌انتشار',
       kind: 'qa.checklist',
       accessory: 'glasses',
     },
@@ -232,68 +232,68 @@
         roomOutputs: [
           {
             roomId: 'room-research',
-            roomTitle: 'اتاق پژوهش و کشف',
+            roomTitle: 'تیم پژوهش محصول',
             theme: 'sky',
             status: 'done',
             items: [
               {
                 toolId: 'research.interview',
-                toolName: 'مصاحبه‌گر کاربر',
+                toolName: 'تحلیلگر Dovetail',
                 text: 'پرسش‌های کلیدی مصاحبه با مسافران پرتردد:\n۱. بیشترین اتلاف وقت در برنامه‌ریزی سفرهای کاری و خانوادگی در کدام مرحله رخ می‌دهد؟\n۲. چه عاملی باعث اعتماد شما به پیشنهاد مسیر هوشمند می‌شود؟\n۳. آخرین بار کدام ابزار رزرو باعث رهاکردن فرآیند خرید شد؟',
               },
               {
                 toolId: 'research.market',
-                toolName: 'رصد بازار',
+                toolName: 'رصد رقبا Similarweb',
                 text: 'فرصت تمایز کلیدی: یکپارچه‌سازی برنامه‌ریزی روزبه‌روز سفر با بودجه‌بندی لحظه‌ای؛ رقبا تنها روی رزرو بلیت و هتل متمرکزند.',
               },
             ],
           },
           {
             roomId: 'room-analysis',
-            roomTitle: 'اتاق تحلیل داده',
+            roomTitle: 'تیم داده و هوش تجاری',
             theme: 'indigo',
             status: 'done',
             items: [
               {
                 toolId: 'analysis.stats',
-                toolName: 'تحلیل‌گر آمار',
+                toolName: 'کوئری SQL / BigQuery',
                 text: 'شاخص‌های پایلوت نسخه ۲.۴: نرخ تکمیل برنامه سفر از ۴۴٪ به ۶۹٪ رسید (+۲۵ واحد درصد) و زمان انتخاب اقامتگاه ۴۱٪ کاهش یافت.',
               },
               {
                 toolId: 'analysis.pattern',
-                toolName: 'کاشف الگو',
+                toolName: 'تحلیلگر Google Sheets',
                 text: 'الگوی رفتاری مهم: کاربرانی که در ۳ دقیقه اول حداقل یک مقصد ذخیره می‌کنند، ۳.۲ برابر بیشتر به اشتراک ماهانه تبدیل می‌شوند.',
               },
             ],
           },
           {
             roomId: 'room-design',
-            roomTitle: 'اتاق استودیو طراحی',
+            roomTitle: 'تیم طراحی UI/UX',
             theme: 'coral',
             status: 'done',
             items: [
               {
                 toolId: 'design.palette',
-                toolName: 'پالت‌ساز رنگ',
+                toolName: 'توکن رنگ Figma',
                 text: 'پالت پیشنهادی کمپین سفر نوا با کنتراست استاندارد برای صفحه فرود و اپلیکیشن:',
                 swatches: ['#0F766E', '#F97316', '#F1F5F9'],
               },
               {
                 toolId: 'design.brief',
-                toolName: 'بریف هویت بصری',
+                toolName: 'سندساز محصول Notion',
                 text: 'ساختار صفحه معرفی: هیرو با پیش‌نمایش زنده برنامه ۳ روزه سفر + نوار شاخص‌های واقعی پایلوت + مقایسه شفاف پلن‌ها.',
               },
             ],
           },
           {
             roomId: 'room-writing',
-            roomTitle: 'اتاق نگارش و انتشار',
+            roomTitle: 'تیم محتوا و انتشار',
             theme: 'teal',
             status: 'pending_review',
             items: [
               {
                 toolId: 'writing.draft',
-                toolName: 'نویسنده کمپین',
+                toolName: 'کمپین‌ساز HubSpot',
                 text: 'تیتر اصلی: «سفر بعدی شما، در دو دقیقه برنامه‌ریزی می‌شود.»\nزیرتیتر: از مسیرهای هوشمند و برآورد دقیق هزینه تا چک‌لیست روزانه — همه در یک فضای منظم برای سفرهای بی‌دغدغه.',
               },
             ],
@@ -314,27 +314,27 @@
         roomOutputs: [
           {
             roomId: 'room-c-research',
-            roomTitle: 'اتاق پژوهش موضوع',
+            roomTitle: 'تیم پژوهش و محتوا',
             theme: 'sky',
             status: 'done',
             items: [
               {
                 toolId: 'research.source',
-                toolName: 'ارزیاب منابع',
+                toolName: 'جست‌وجوی Perplexity',
                 text: '۴ مطالعه موردی داخلی استخراج شد؛ بیشترین علاقه خوانندگان به مثال‌های واقعی کاهش خطای دستی در تیم‌های عملیات بود.',
               },
             ],
           },
           {
             roomId: 'room-c-write',
-            roomTitle: 'اتاق تحریریه و انتشار',
+            roomTitle: 'تیم تحریریه و سئو',
             theme: 'teal',
             status: 'pending_review',
             items: [
               {
                 toolId: 'writing.draft',
-                toolName: 'نویسنده مقاله',
-                text: 'سرفصل‌های مقاله:\n۱. چرا ابزارهای تک‌چتی برای پروژه‌های تیمی کافی نیستند؟\n۲. معماری اتاق کار و بات‌های تخصصی\n۳. الگوی تأیید انسانی در مراحل حساس انتشار',
+                toolName: 'کپی‌رایتینگ Notion Docs',
+                text: 'سرفصل‌های مقاله:\n۱. چرا ابزارهای تک‌چتی برای پروژه‌های تیمی کافی نیستند؟\n۲. معماری اتاق کار و ابزارهای تخصصی هر تیم\n۳. الگوی تأیید انسانی در مراحل حساس انتشار',
               },
             ],
           },
@@ -354,26 +354,26 @@
         roomOutputs: [
           {
             roomId: 'room-analysis',
-            roomTitle: 'اتاق تحلیل داده',
+            roomTitle: 'تیم داده و هوش تجاری',
             theme: 'indigo',
             status: 'done',
             items: [
               {
                 toolId: 'analysis.change',
-                toolName: 'سنجش رشد',
+                toolName: 'تحلیل قیف Mixpanel',
                 text: 'پیش‌بینی اثر بازطراحی: افزایش نرخ انتخاب پلن سالانه از ۲۴٪ به ۳۷٪ با نمایش دقیق صرفه‌جویی عددی.',
               },
             ],
           },
           {
             roomId: 'room-design',
-            roomTitle: 'اتاق استودیو طراحی',
+            roomTitle: 'تیم طراحی UI/UX',
             theme: 'coral',
             status: 'pending_review',
             items: [
               {
                 toolId: 'design.layout',
-                toolName: 'چیدمان رابط',
+                toolName: 'وایرفریم‌ساز Miro',
                 text: 'جدول مقایسه ۳ پلن با تفکیک دقیق سقف اتاق‌ها، تعداد اجرا و پشتیبانی اختصاصی — بدون المان‌های تزئینی اضافی.',
               },
             ],
@@ -394,13 +394,13 @@
         roomOutputs: [
           {
             roomId: 'room-writing',
-            roomTitle: 'اتاق نگارش و انتشار',
+            roomTitle: 'تیم محتوا و انتشار',
             theme: 'teal',
             status: 'done',
             items: [
               {
                 toolId: 'writing.summary',
-                toolName: 'خلاصه‌ساز مدیریتی',
+                toolName: 'سندساز محصول Notion',
                 text: 'رشد ۲۸٪ تیم‌های فعال، پایداری ۹۹.۸٪ سرویس و تکمیل فاز اول استودیو چنداتاقه بدون تأخیر در نقشه راه.',
               },
             ],
@@ -421,13 +421,13 @@
         roomOutputs: [
           {
             roomId: 'room-c-write',
-            roomTitle: 'اتاق تحریریه و انتشار',
+            roomTitle: 'تیم تحریریه و سئو',
             theme: 'teal',
             status: 'done',
             items: [
               {
                 toolId: 'writing.checklist',
-                toolName: 'بسته‌بندی انتشار',
+                toolName: 'ارسال خروجی به Slack',
                 text: 'چک‌لیست تحویل: ۱. معرفی‌نامه غرفه آماده ۲. سناریوی دموی زنده ۳ دقیقه‌ای ۳. فرم ثبت‌نام دسترسی زودهنگام.',
               },
             ],
@@ -448,13 +448,13 @@
         roomOutputs: [
           {
             roomId: 'room-analysis',
-            roomTitle: 'اتاق تحلیل داده',
+            roomTitle: 'تیم داده و هوش تجاری',
             theme: 'indigo',
             status: 'done',
             items: [
               {
                 toolId: 'analysis.pattern',
-                toolName: 'کاشف الگو',
+                toolName: 'تحلیلگر Google Sheets',
                 text: 'بیشترین افت در مرحله ساخت اولین ورک‌فلو سفارشی اتفاق می‌افتد؛ افزودن ۳ قالب آماده نرخ تکمیل را به طرز محسوسی بهبود می‌دهد.',
               },
             ],
@@ -478,8 +478,8 @@
         {
           id: 'msg-r2',
           role: 'assistant',
-          author: 'اتاق پژوهش و کشف',
-          toolName: 'ارزیاب منابع',
+          author: 'تیم پژوهش محصول',
+          toolName: 'جست‌وجوی Perplexity',
           time: '۱۰:۱۲',
           text: 'با بررسی «نتایج مصاحبه ۳۲ کاربر پایلوت»، سه محور پرتکرار استخراج شد:\n۱. یکپارچگی میان داده‌های پژوهش و بریف طراحی (۷۸٪ اشاره مستقیم).\n۲. وجود مرحلهٔ بازبینی و تأیید انسانی قبل از انتشار نهایی (۶۴٪).\n۳. دسترسی سریع به تاریخچهٔ اجراها و قابلیت کپی یا خروجی گرفتن از نتایج (۵۲٪).',
         },
@@ -496,8 +496,8 @@
         {
           id: 'msg-a2',
           role: 'assistant',
-          author: 'اتاق تحلیل داده',
-          toolName: 'تحلیل‌گر آمار',
+          author: 'تیم داده و هوش تجاری',
+          toolName: 'کوئری SQL / BigQuery',
           time: '۰۹:۴۱',
           text: 'خلاصه تحلیل شاخص‌های فصل سوم:\n• نرخ فعال‌سازی ۴۸ ساعته: ۶۱.۴٪ (رشد ۹.۲٪ نسبت به فصل دوم)\n• نرخ بازگشت هفتگی: ۴۸.۲٪\n• میانگین اجرای ورک‌فلو برای هر تیم فعال: ۱۱.۶ بار در ماه\nپیشنهاد عملی: تمرکز بر کاهش زمان اتصال اسناد دانش در جلسه اول کاربر.',
         },
@@ -514,10 +514,10 @@
         {
           id: 'msg-d2',
           role: 'assistant',
-          author: 'اتاق استودیو طراحی',
-          toolName: 'پالت‌ساز رنگ',
+          author: 'تیم طراحی UI/UX',
+          toolName: 'توکن رنگ Figma',
           time: '۱۱:۰۴',
-          text: 'پالت پیشنهادی هماهنگ با راهنمای هویت بصری استودیو نوا و کنتراست خوانا در حالت روز:',
+          text: 'پالت پیشنهادی هماهنگ با راهنمای هویت بصری استودیو نوا و آماده همگام‌سازی با Figma:',
           swatches: ['#0F766E', '#0EA5E9', '#F8FAFC'],
         },
       ],
@@ -532,8 +532,8 @@
         {
           id: 'msg-w2',
           role: 'assistant',
-          author: 'اتاق نگارش و انتشار',
-          toolName: 'نویسنده کمپین',
+          author: 'تیم محتوا و انتشار',
+          toolName: 'کمپین‌ساز HubSpot',
           time: '۱۱:۲۰',
           text: 'سه پیشنهاد تیتر مستقیم و شفاف:\n۱. «از پژوهش تا انتشار؛ هر تخصص در اتاق کار خودش.»\n۲. «ورک‌فلوهای چندایجنتی با کنترل کامل تیم شما.»\n۳. «اتاق‌های کار هوشمند، متصل به پایگاه دانش سازمان.»',
         },
@@ -541,9 +541,29 @@
     };
   }
 
+  function createEmptyPlatformState() {
+    return {
+      version: 2,
+      workspaces: [],
+      activeWorkspaceId: null,
+      activeNav: 'canvas',
+      settings: {
+        orgName: '',
+        userName: '',
+        userRole: '',
+        simulationSpeed: 'normal',
+        requireApprovalGate: true,
+      },
+      knowledgeDocs: [],
+      runs: [],
+      chats: {},
+    };
+  }
+
   function createDefaultPlatformState() {
     return {
-      version: 1,
+      version: 2,
+      workspaces: WORKSPACES.map((w) => ({ ...w })),
       activeWorkspaceId: WORKSPACES[0].id,
       activeNav: 'overview', // overview | studio3d | canvas | chat | runs | library
       settings: {
@@ -561,23 +581,29 @@
 
   function loadPlatformState(storage) {
     const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
-    if (!store) return createDefaultPlatformState();
+    if (!store) return createEmptyPlatformState();
     try {
       const raw = store.getItem(PLATFORM_STORAGE_KEY);
-      if (!raw) return createDefaultPlatformState();
+      if (!raw) return createEmptyPlatformState();
       const parsed = JSON.parse(raw);
-      const defaults = createDefaultPlatformState();
-      if (!parsed || typeof parsed !== 'object') return defaults;
+      const empty = createEmptyPlatformState();
+      if (!parsed || typeof parsed !== 'object') return empty;
+      const workspaces = Array.isArray(parsed.workspaces) ? parsed.workspaces : [];
+      const activeWorkspaceId = workspaces.some((w) => w.id === parsed.activeWorkspaceId)
+        ? parsed.activeWorkspaceId
+        : workspaces[0]?.id || null;
       return {
-        ...defaults,
+        ...empty,
         ...parsed,
-        settings: { ...defaults.settings, ...(parsed.settings || {}) },
-        knowledgeDocs: Array.isArray(parsed.knowledgeDocs) ? parsed.knowledgeDocs : defaults.knowledgeDocs,
-        runs: Array.isArray(parsed.runs) ? parsed.runs : defaults.runs,
-        chats: parsed.chats && typeof parsed.chats === 'object' ? parsed.chats : defaults.chats,
+        workspaces,
+        activeWorkspaceId,
+        settings: { ...empty.settings, ...(parsed.settings || {}) },
+        knowledgeDocs: Array.isArray(parsed.knowledgeDocs) ? parsed.knowledgeDocs : [],
+        runs: Array.isArray(parsed.runs) ? parsed.runs : [],
+        chats: parsed.chats && typeof parsed.chats === 'object' ? parsed.chats : {},
       };
     } catch {
-      return createDefaultPlatformState();
+      return createEmptyPlatformState();
     }
   }
 
@@ -589,6 +615,96 @@
     } catch {
       // Ignore quota errors in private browsing.
     }
+  }
+
+  function createWorkspace(state, { name, ownerName, ownerRole, plan } = {}) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return { ok: false, error: 'نام فضای کاری را وارد کنید.', state };
+    }
+    const cleanOwner = String(ownerName || '').trim() || 'سازنده فضا';
+    const cleanRole = String(ownerRole || '').trim() || 'طراح ورک‌فلو';
+    const ws = {
+      id: `ws-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      name: cleanName,
+      plan: String(plan || 'فضای کاری سفارشی').trim(),
+      membersCount: 1,
+      ownerName: cleanOwner,
+      ownerRole: cleanRole,
+    };
+    const nextState = {
+      ...state,
+      workspaces: [...(state.workspaces || []), ws],
+      activeWorkspaceId: ws.id,
+      settings: {
+        ...state.settings,
+        orgName: ws.name,
+        userName: ws.ownerName,
+        userRole: ws.ownerRole,
+      },
+    };
+    return { ok: true, workspace: ws, state: nextState };
+  }
+
+  function switchWorkspace(state, workspaceId) {
+    const chosen = (state.workspaces || []).find((w) => w.id === workspaceId);
+    if (!chosen) return { ok: false, error: 'فضای کاری پیدا نشد.', state };
+    return {
+      ok: true,
+      workspace: chosen,
+      state: {
+        ...state,
+        activeWorkspaceId: chosen.id,
+        settings: {
+          ...state.settings,
+          orgName: chosen.name,
+          userName: chosen.ownerName,
+          userRole: chosen.ownerRole,
+        },
+      },
+    };
+  }
+
+  function deleteWorkspace(state, workspaceId) {
+    const nextWorkspaces = (state.workspaces || []).filter((w) => w.id !== workspaceId);
+    const nextActive = nextWorkspaces[0] || null;
+    return {
+      ok: true,
+      state: {
+        ...state,
+        workspaces: nextWorkspaces,
+        activeWorkspaceId: nextActive ? nextActive.id : null,
+        knowledgeDocs: (state.knowledgeDocs || []).filter((d) => d.workspaceId !== workspaceId),
+        runs: (state.runs || []).filter((r) => r.workspaceId !== workspaceId),
+        settings: nextActive
+          ? {
+              ...state.settings,
+              orgName: nextActive.name,
+              userName: nextActive.ownerName,
+              userRole: nextActive.ownerRole,
+            }
+          : {
+              ...state.settings,
+              orgName: '',
+              userName: '',
+              userRole: '',
+            },
+      },
+    };
+  }
+
+  function getWorkspaceRuns(state) {
+    const wsId = state?.activeWorkspaceId;
+    const runs = state?.runs || [];
+    if (!wsId) return [];
+    return runs.filter((r) => !r.workspaceId || r.workspaceId === wsId);
+  }
+
+  function getWorkspaceDocs(state) {
+    const wsId = state?.activeWorkspaceId;
+    const docs = state?.knowledgeDocs || [];
+    if (!wsId) return [];
+    return docs.filter((d) => !d.workspaceId || d.workspaceId === wsId);
   }
 
   function updateRunStatus(state, runId, nextStatus, reviewNote) {
@@ -612,13 +728,14 @@
     const status = state.settings?.requireApprovalGate ? 'pending_review' : 'approved';
     const nextRun = {
       id: runRecord.id || `run-${Date.now().toString(36).slice(-4)}`,
+      workspaceId: runRecord.workspaceId || state.activeWorkspaceId || null,
       workflowId: runRecord.workflowId,
       workflowName: runRecord.workflowName,
       brief: runRecord.brief,
       status: runRecord.status || status,
       startedAt: runRecord.startedAt || 'هم‌اکنون',
       duration: runRecord.duration || '۲۴ ثانیه',
-      triggeredBy: state.settings?.userName || 'مهدی رضایی',
+      triggeredBy: state.settings?.userName || 'سازنده فضا',
       wavesCount: runRecord.wavesCount || 1,
       reviewNote: '',
       roomOutputs: runRecord.roomOutputs || [],
@@ -637,11 +754,12 @@
     const byteKb = Math.max(1, Math.round((cleanContent.length * 2) / 1024));
     const doc = {
       id: `doc-${Date.now().toString(36)}`,
+      workspaceId: state.activeWorkspaceId || null,
       title: cleanTitle,
       type: String(type || 'یادداشت پروژه').trim(),
       size: `${byteKb} کیلوبایت`,
       updatedAt: 'هم‌اکنون',
-      author: state.settings?.userName || 'مهدی رضایی',
+      author: state.settings?.userName || 'سازنده فضا',
       rooms: Array.isArray(rooms) ? rooms : [],
       summary: cleanContent.slice(0, 110) + (cleanContent.length > 110 ? '…' : ''),
       content: cleanContent,
@@ -713,20 +831,25 @@
   }
 
   function computeDashboardMetrics(workflowState, platformState) {
-    const workflows = workflowState?.workflows || [];
+    const wsId = platformState?.activeWorkspaceId;
+    const workflows = (workflowState?.workflows || []).filter(
+      (w) => !wsId || !w.workspaceId || w.workspaceId === wsId,
+    );
     const totalTools = workflows.reduce(
       (acc, wf) => acc + wf.rooms.reduce((rAcc, r) => rAcc + r.tools.filter((t) => t.enabled).length, 0),
       0,
     );
-    const pendingReviews = (platformState?.runs || []).filter((r) => r.status === 'pending_review').length;
-    const approvedRuns = (platformState?.runs || []).filter((r) => r.status === 'approved').length;
+    const runs = wsId ? getWorkspaceRuns(platformState) : platformState?.runs || [];
+    const docs = wsId ? getWorkspaceDocs(platformState) : platformState?.knowledgeDocs || [];
+    const pendingReviews = runs.filter((r) => r.status === 'pending_review').length;
+    const approvedRuns = runs.filter((r) => r.status === 'approved').length;
     return {
       workflowsCount: workflows.length,
       activeToolsCount: totalTools,
       pendingReviewsCount: pendingReviews,
-      totalRunsCount: (platformState?.runs || []).length,
+      totalRunsCount: runs.length,
       approvedRunsCount: approvedRuns,
-      docsCount: (platformState?.knowledgeDocs || []).length,
+      docsCount: docs.length,
     };
   }
 
@@ -734,9 +857,15 @@
     PLATFORM_STORAGE_KEY,
     WORKSPACES,
     TOOL_CATALOG,
+    createEmptyPlatformState,
     createDefaultPlatformState,
     loadPlatformState,
     savePlatformState,
+    createWorkspace,
+    switchWorkspace,
+    deleteWorkspace,
+    getWorkspaceRuns,
+    getWorkspaceDocs,
     updateRunStatus,
     recordCompletedRun,
     addKnowledgeDoc,
